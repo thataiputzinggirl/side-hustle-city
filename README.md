@@ -6,6 +6,8 @@ A bright 3D open-world city driving game that runs in your browser, on a compute
 
 Nothing to download or install. On a phone, the touch buttons show up on their own.
 
+Made by **Tracy, That AI Putzing Girl**. I designed AI products inside Google and DeepMind, and now I teach everyday people how to use AI for themselves. Follow along on [YouTube](https://www.youtube.com/@thataiputzinggirl), [TikTok](https://www.tiktok.com/@thataiputzinggirl) and [Instagram](https://www.instagram.com/thataiputzinggirl), or get my AI tips in [my newsletter](https://www.thataiputzinggirl.com/newsletter).
+
 | | |
 | --- | --- |
 | ![Title screen](docs/screenshots/title.jpg) | ![Driving downtown in the day](docs/screenshots/day.jpg) |
@@ -121,6 +123,6 @@ Add `?dev` to the address (for example `http://localhost:8765/?dev`) to expose `
 
 ## License and credits
 
-MIT license, so you can copy it, change it and share it. Made by [That AI Putzing Girl](https://github.com/thataiputzinggirl) with Claude Code.
+MIT license, so you can copy it, change it and share it. Made by [That AI Putzing Girl](https://www.thataiputzinggirl.com/links) with Claude Code. If you build your own version, keep or drop the "Made with Claude Code by @thataiputzinggirl" line on the title and win screens, your call.
 
 Side Hustle City is an original game. It isn't affiliated with or endorsed by Rockstar Games or Take-Two Interactive, and it uses no assets from any other game. Every building, car, person and sound is made in code.
