@@ -58,7 +58,8 @@ About 19 minutes later, Claude had matched the colors and lighting from my scree
 
 | Before the glow up | After the glow up |
 | --- | --- |
-| ![The first version, with blocky cars and plain streets](docs/screenshots/before.jpg) | ![After the polish round, with detailed cars, people and streets](docs/screenshots/after.jpg) |
+| ![The first version, with blocky cars and flat colors](docs/screenshots/before.jpg) | ![After the glow up, a purple sunrise over the city](docs/screenshots/after.jpg) |
+| ![After the glow up, a pizza run at night under neon signs](docs/screenshots/after-night.jpg) | ![After the glow up, the sun coming up over Brightline Downtown](docs/screenshots/after-sunrise.jpg) |
 
 Want to try it on your own version? Attach two or three screenshots of any look you love, a real city, a movie, a game, whatever, and send that same prompt. Claude uses them as a guide and draws everything in code, just like it did with mine.
 
