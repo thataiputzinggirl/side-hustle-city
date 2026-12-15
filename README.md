@@ -10,10 +10,10 @@ You don't have to download a thing, and it works on your phone too. The gas, bra
 
 Hi, I'm Tracy, That AI Putzing Girl. I designed AI products inside Google and DeepMind, and now I teach you how to use AI for yourself. Come hang out with me on [YouTube](https://www.youtube.com/@thataiputzinggirl), [TikTok](https://www.tiktok.com/@thataiputzinggirl) and [Instagram](https://www.instagram.com/thataiputzinggirl), or get my AI tips in [my newsletter](https://www.thataiputzinggirl.com/newsletter).
 
-| | |
-| --- | --- |
-| ![Sunrise on the Sunbay Strip in a red convertible](docs/screenshots/sunrise.jpg) | ![Cruising the Sunbay Strip at sunset](docs/screenshots/sunset.jpg) |
-| ![Downtown at night with the buildings lit up and City Hall glowing](docs/screenshots/night.jpg) | ![Heading to grab the pies on a pizza run](docs/screenshots/pizza-run.jpg) |
+| | | |
+| --- | --- | --- |
+| ![The title screen](docs/screenshots/title.jpg) | ![Following the light beam to grab the pies on a night pizza run](docs/screenshots/pizza-pickup-night.jpg) | ![Dropping off a taxi rider downtown](docs/screenshots/taxi-ride.jpg) |
+| ![Pulling up to the drop-off with the pizzas](docs/screenshots/pizza-dropoff.jpg) | ![Shopping for a faster car at Lucky Lugnut Motors](docs/screenshots/car-lot.jpg) | ![The city map with locked districts and job markers](docs/screenshots/city-map.jpg) |
 
 ## How I made it
 
@@ -61,7 +61,6 @@ About 19 minutes later, Claude had matched the colors and lighting from my scree
 | Before the glow up | After the glow up |
 | --- | --- |
 | ![The first version, with blocky cars and flat colors](docs/screenshots/before.jpg) | ![After the glow up, a purple sunrise over the city](docs/screenshots/after.jpg) |
-| ![After the glow up, a pizza run at night under neon signs](docs/screenshots/after-night.jpg) | ![After the glow up, the sun coming up over Brightline Downtown](docs/screenshots/after-sunrise.jpg) |
 
 Want to try it on your own version? Attach two or three screenshots of any look you love, a real city, a movie, a game, whatever, and send that same prompt. Claude uses them as a guide and draws everything in code, just like it did with mine.
 
