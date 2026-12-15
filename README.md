@@ -1,6 +1,6 @@
 # Side Hustle City
 
-Okay, so I asked Claude to build me a GTA-style city game with one rule: no crime. No stealing cars, no weapons, and nobody gets hurt. You just drive around a big, bright city and work your way up, one pizza delivery at a time.
+I asked Claude to build me a GTA-style city game with one rule: no crime. No stealing cars, no weapons, and nobody gets hurt. You just drive around a big, bright city and work your way up, one pizza delivery at a time.
 
 And Claude Code built the whole thing in under 45 minutes, without me writing a single line of code.
 
@@ -17,7 +17,7 @@ Hi, I'm Tracy, That AI Putzing Girl. I designed AI products inside Google and De
 
 ## How I made it
 
-So I opened Claude Code, pasted in one prompt, and about 23 minutes later I had a whole game. Claude even play tested it itself, from the very first pizza all the way to the win screen.
+I opened Claude Code, pasted in one prompt, and about 23 minutes later I had a whole game. Claude even play tested it itself, from the very first pizza all the way to the win screen.
 
 Here's the exact prompt I used, so go ahead and steal it (the prompt, not a car):
 
