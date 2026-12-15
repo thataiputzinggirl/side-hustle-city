@@ -142,4 +142,4 @@ If you're tinkering, add `?dev` to the end of the address (like `http://localhos
 
 It's MIT licensed, so you can copy it, change it and share it. If you build your own version, keeping the "Made with Claude Code by @thataiputzinggirl" line on the title and win screens is totally up to you.
 
-Side Hustle City is an original game. It isn't affiliated with or endorsed by Rockstar Games or Take-Two Interactive, and it doesn't use anything from any other game. Every building, car, person and sound in it is made in code.
+Side Hustle City is an original game. It isn't affiliated with or endorsed by Rockstar Games, Take-Two Interactive or GTA, and it doesn't use anything from any other game. Every building, car, person and sound in it is made in code.
