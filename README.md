@@ -17,8 +17,6 @@ Hi, I'm Tracy, That AI Putzing Girl. I designed AI products inside Google and De
 
 So I opened Claude Code, pasted in one prompt, and about 23 minutes later I had a whole game. Claude even play tested it itself, from the very first pizza all the way to the win screen.
 
-Then I showed it a few screenshots of the look I wanted and basically said, make it look like this. About 19 minutes later the cars, buildings, people and sunsets all got a glow up. And I didn't write a single line of code.
-
 Here's the exact prompt I used, so go ahead and steal it (the prompt, not a car):
 
 ```text
@@ -49,6 +47,20 @@ How to build it:
 - Start a local server and play test it yourself in a browser, at desktop size and at phone size. Fix every console error, and make sure a full run works from the first job to the win screen.
 - When you're done, tell me how to open and play it, list what you built, and suggest what you'd improve next.
 ```
+
+Then came the glow up. I grabbed three screenshots of the look I wanted (a red convertible on a palm tree street, a purple sunset over the city, and a sidewalk with people and a scooter), pasted them into the same chat, and sent this:
+
+```text
+Let's keep going and enhance the visual style and detail of the cars, buildings, people and surroundings so they match the look and detail of the attached reference images.
+```
+
+About 19 minutes later, Claude had matched the colors and lighting from my screenshots and rebuilt the sky, the roads, the buildings, the cars and the people, checking its work against my references as it went. And I didn't write a single line of code for any of it.
+
+| Before the glow up | After the glow up |
+| --- | --- |
+| ![The first version, with blocky cars and plain streets](docs/screenshots/before.jpg) | ![After the polish round, with detailed cars, people and streets](docs/screenshots/after.jpg) |
+
+Want to try it on your own version? Attach two or three screenshots of any look you love, a real city, a movie, a game, whatever, and send that same prompt. Claude uses them as a guide and draws everything in code, just like it did with mine.
 
 ## Want your own version?
 
