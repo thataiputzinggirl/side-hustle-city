@@ -1,23 +1,25 @@
 # Side Hustle City
 
-A bright 3D open-world city driving game that runs in your browser, on a computer or a phone. There's no crime in it at all. You win by working your way up through city jobs: pizza deliveries, taxi rides and package runs.
+Okay, so I asked Claude to build me a GTA-style city game with one rule: no crime. No stealing cars, no weapons, and nobody gets hurt. You just drive around a big, bright city and work your way up, one pizza delivery at a time.
 
 ### [Play it free in your browser](https://thataiputzinggirl.github.io/side-hustle-city/)
 
-Nothing to download or install. On a phone, the touch buttons show up on their own.
+You don't have to download a thing, and it works on your phone too. The gas, brake and steering buttons pop up on their own.
 
-Made by **Tracy, That AI Putzing Girl**. I designed AI products inside Google and DeepMind, and now I teach everyday people how to use AI for themselves. Follow along on [YouTube](https://www.youtube.com/@thataiputzinggirl), [TikTok](https://www.tiktok.com/@thataiputzinggirl) and [Instagram](https://www.instagram.com/thataiputzinggirl), or get my AI tips in [my newsletter](https://www.thataiputzinggirl.com/newsletter).
+Hi, I'm Tracy, That AI Putzing Girl. I designed AI products inside Google and DeepMind, and now I teach you how to use AI for yourself. Come hang out with me on [YouTube](https://www.youtube.com/@thataiputzinggirl), [TikTok](https://www.tiktok.com/@thataiputzinggirl) and [Instagram](https://www.instagram.com/thataiputzinggirl), or get my AI tips in [my newsletter](https://www.thataiputzinggirl.com/newsletter).
 
 | | |
 | --- | --- |
-| ![Title screen](docs/screenshots/title.jpg) | ![Driving downtown in the day](docs/screenshots/day.jpg) |
+| ![The title screen](docs/screenshots/title.jpg) | ![Driving downtown in the day](docs/screenshots/day.jpg) |
 | ![Driving at dusk](docs/screenshots/dusk.jpg) | ![A pizza delivery in progress](docs/screenshots/job.jpg) |
 
-## How it was made
+## How I made it
 
-I built this with Claude Code from one prompt. The first version took about 23 minutes, and Claude play tested it itself from the first job to the win screen. Then I did one polish round: I pasted in a few screenshots of the look I wanted and asked Claude to match the style and detail of the cars, buildings, people and streets. That took about 19 more minutes. I didn't write any of the code myself.
+So I opened Claude Code, pasted in one prompt, and about 23 minutes later I had a whole game. Claude even play tested it itself, from the very first pizza all the way to the win screen.
 
-Here's the exact prompt I used:
+Then I showed it a few screenshots of the look I wanted and basically said, make it look like this. About 19 minutes later the cars, buildings, people and sunsets all got a glow up. And I didn't write a single line of code.
+
+Here's the exact prompt I used, so go ahead and steal it (the prompt, not a car):
 
 ```text
 Build me a 3D open-world city driving game that runs in a web browser, called Side Hustle City. It should feel like a big open-world city game, but with no crime at all: no stealing cars, no weapons, no fighting, no gangs, no drugs, and nobody ever gets hurt. You win by working your way up through city jobs.
@@ -48,48 +50,48 @@ How to build it:
 - When you're done, tell me how to open and play it, list what you built, and suggest what you'd improve next.
 ```
 
-## Make your own version
+## Want your own version?
 
-**The easy way.** Open Claude Code and paste this in:
+The easiest way is to open Claude Code and paste this in:
 
 ```text
 Install the skill from https://github.com/thataiputzinggirl/side-hustle-city into my ~/.claude/skills folder, then use it to build me my own version
 ```
 
-Claude downloads the skill in [`skills/side-hustle-city-builder`](skills/side-hustle-city-builder/SKILL.md), asks you what to name your game and what to change (the jobs, the cars, the look), then builds and play tests a fresh copy for you. Claude Code needs a paid Claude plan.
+Claude grabs the [skill](skills/side-hustle-city-builder/SKILL.md) from this page, asks what you want to call your game and what you'd like to change (the jobs, the cars, the whole vibe), and then builds it and tests it for you. Just a heads up, Claude Code needs a paid Claude plan (Pro or higher).
 
-**The do-it-yourself way.** Copy the prompt above into Claude Code in an empty folder, and change whatever you like first.
+Rather do it yourself? Copy my prompt above into Claude Code in an empty folder, and change whatever you want first.
 
-**Just want the files?** Click the green Code button on this page, then Download ZIP.
+And if you just want the files, click the green Code button at the top of this page, then Download ZIP.
 
 ## How to play
 
-- Start with the Rustbucket and $0 in Maple Flats.
-- Drive into a glowing marker (orange pizza, yellow taxi, blue package) to take a job. Follow the arrow over your car and the light beacon to the pickup, then the drop-off. Slow down to stop inside each beacon.
-- Finishing pays cash and 1 to 3 stars: 1 for the job, +1 for finishing with at least 35% of the time left, +1 for no crashes.
-- Stars open districts: Brightline Downtown at 6, Sunbay Strip at 15, Cedar Hills at 26. Later districts pay more.
-- Cash buys faster cars at Lucky Lugnut Motors (the purple $ marker in Maple Flats).
-- The speed limit is 45 mph everywhere. Speeding within sight of a police car, or crashing where police can see it, costs a ticket. No chases.
-- Once every district is open, the mayor waits at City Hall (gold marker). Get them to the stadium before kickoff to win.
-- Progress saves in the browser automatically.
+- You start in Maple Flats with a beat-up car called the Rustbucket and $0 to your name.
+- Drive into a glowing marker to grab a job. Orange is pizza, yellow is taxi and blue is packages. Follow the arrow over your car to the pickup and then the drop-off, and slow down so you actually stop inside each light beam.
+- Every job pays cash and 1 to 3 stars. You get 1 for finishing, 1 more if you finish with at least 35% of the clock left, and 1 more if you don't crash.
+- Stars open up new parts of the city: Brightline Downtown at 6, Sunbay Strip at 15 and Cedar Hills at 26. And the farther out you go, the better the pay.
+- Cash buys faster cars at Lucky Lugnut Motors, the purple $ marker in Maple Flats.
+- The speed limit is 45 mph everywhere. Speed or crash where a cop can see you and you'll get a ticket. That's it, no chases.
+- Once every district is open, the mayor's waiting for you at City Hall (the gold marker). Get them to the stadium before kickoff and you win.
+- Your progress saves in your browser automatically, so you can pick up right where you left off.
 
-Graphics: the title screen has a Graphics button. High (the default on computers) adds bloom on lights, sharper shadows, more people and parked cars. Low (the default on phones) runs faster. Add `?quality=low` or `?quality=high` to the address to force one.
+**Controls:** WASD or the arrow keys to drive, Space for the handbrake and M for the city map. On a phone or tablet, steer with the arrows on the left and use GAS and BRAKE on the right. Hold BRAKE to back up.
 
-Controls: WASD or arrow keys to drive, Space for the handbrake, M for the map. On phones and tablets, on-screen buttons appear: steering on the left, GAS and BRAKE on the right (hold BRAKE to reverse).
+**Graphics:** there's a Graphics button on the title screen. High is the default on computers and gives you glowing lights, sharper shadows and more people and parked cars. Low is the default on phones and runs faster. You can also add `?quality=low` or `?quality=high` to the end of the address.
 
 ## Run it on your computer
 
-The game uses JavaScript modules, so it has to be served by a web server. Double-clicking `index.html` won't work. In Terminal, inside the game folder:
+The game has to run from a little local web server, so double-clicking `index.html` won't work. Open Terminal inside the game folder and run this:
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Then open http://localhost:8765 in Chrome, Safari or Firefox. The 3D engine (Three.js) loads from a CDN, so you need an internet connection.
+Then go to http://localhost:8765 in Chrome, Safari or Firefox. You'll need to be online, because the 3D engine (Three.js) loads from the internet.
 
-To put your own copy online, upload the folder to a GitHub repository, then go to Settings, Pages, and choose the `main` branch, root folder. There's no build step.
+Want your own copy online too? Upload the folder to a GitHub repository, then go to Settings, then Pages, and pick the `main` branch and the root folder. There's no build step, so that's really it.
 
-## Files
+## What's in each file
 
 | File | What it does |
 | --- | --- |
@@ -119,10 +121,10 @@ To put your own copy online, upload the folder to a GitHub repository, then go t
 
 ## Testing shortcuts
 
-Add `?dev` to the address (for example `http://localhost:8765/?dev`) to expose `window.__shc` in the browser console: `__shc.goMarker()`, `__shc.goTarget()`, `__shc.stars(10)`, `__shc.money(500)`, `__shc.time(0.8)` for night. Add `?touch` to force the on-screen touch buttons on a computer.
+If you're tinkering, add `?dev` to the end of the address (like `http://localhost:8765/?dev`) and you get a few shortcuts in the browser console: `__shc.goMarker()`, `__shc.goTarget()`, `__shc.stars(10)`, `__shc.money(500)` and `__shc.time(0.8)` to jump to night. Add `?touch` to see the phone buttons on a computer.
 
 ## License and credits
 
-MIT license, so you can copy it, change it and share it. Made by [That AI Putzing Girl](https://www.thataiputzinggirl.com/links) with Claude Code. If you build your own version, keep or drop the "Made with Claude Code by @thataiputzinggirl" line on the title and win screens, your call.
+It's MIT licensed, so you can copy it, change it and share it. If you build your own version, keeping the "Made with Claude Code by @thataiputzinggirl" line on the title and win screens is totally up to you.
 
-Side Hustle City is an original game. It isn't affiliated with or endorsed by Rockstar Games or Take-Two Interactive, and it uses no assets from any other game. Every building, car, person and sound is made in code.
+Side Hustle City is an original game. It isn't affiliated with or endorsed by Rockstar Games or Take-Two Interactive, and it doesn't use anything from any other game. Every building, car, person and sound in it is made in code.
