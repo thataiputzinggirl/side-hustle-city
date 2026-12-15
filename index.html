@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2350">
+  <meta name="description" content="Side Hustle City: a bright open-world driving game. Deliver pizzas, drive riders and run packages to work your way up.">
+  <title>Side Hustle City</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffcf2e'/%3E%3Crect x='12' y='28' width='40' height='14' rx='4' fill='%231b2350'/%3E%3Crect x='20' y='19' width='24' height='12' rx='3' fill='%231b2350'/%3E%3Ccircle cx='22' cy='44' r='5' fill='%23fff'/%3E%3Ccircle cx='42' cy='44' r='5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="topbar">
+      <div class="stat-card" id="statCard">
+        <div class="money" id="money">$0</div>
+        <div class="stars"><span class="star">★</span><span id="stars">0</span><span id="nextUnlock" class="next"></span></div>
+        <div class="district"><span id="districtName">Maple Flats</span> · <span id="clock">6:00am</span></div>
+      </div>
+      <div id="jobPanel" class="job-panel hidden">
+        <div class="job-type" id="jobType"></div>
+        <div class="job-step" id="jobStep"></div>
+        <div class="timer"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="job-row"><span id="jobTime">0:00</span><span id="jobDist">0 m</span><button id="quitJob" class="mini-btn">Quit job</button></div>
+      </div>
+      <div class="map-wrap">
+        <canvas id="minimap"></canvas>
+        <div class="map-buttons">
+          <button id="mapBtn" class="pill-btn" title="City map (M)">Map</button>
+          <button id="muteBtn" class="pill-btn" title="Sound">Sound on</button>
+        </div>
+      </div>
+    </div>
+    <div id="banner" class="banner"></div>
+    <div id="policeBadge" class="police-badge hidden"><i></i>Police nearby: mind the limit</div>
+    <div id="toasts"></div>
+    <div id="resultCard" class="result-card hidden"></div>
+    <div id="speedo" class="speedo">
+      <div class="limit"><small>SPEED<br>LIMIT</small><b>45</b></div>
+      <div class="speed"><b id="speed">0</b><small>MPH</small></div>
+    </div>
+    <div id="hint" class="hint">Drive into a glowing marker to start a job</div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div class="pad left">
+      <button data-k="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4 L6 12 L15 20 Z"/></svg></button>
+      <button data-k="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4 L18 12 L9 20 Z"/></svg></button>
+    </div>
+    <div class="pad right">
+      <button data-k="brake" class="brake" aria-label="Brake and reverse">BRAKE</button>
+      <button data-k="gas" class="gas" aria-label="Gas">GAS</button>
+    </div>
+  </div>
+
+  <div id="title" class="screen">
+    <div class="title-card">
+      <div class="logo">Side Hustle <span>City</span></div>
+      <p class="tag">Start with a beat-up car and $0. Deliver pizzas, drive riders and run packages, buy faster cars, open up new districts, and land the biggest job in town.</p>
+      <div class="btn-row">
+        <button id="playBtn" class="big-btn">Play</button>
+        <button id="newBtn" class="ghost-btn hidden">New game</button>
+      </div>
+      <div id="saveInfo" class="save-info"></div>
+      <button id="gfxBtn" class="pill-btn gfx-btn" title="High looks best; Low runs faster on phones and older computers">Graphics: High</button>
+      <div class="controls-card">
+        <h3>Controls</h3>
+        <div class="ctrl-grid">
+          <div><kbd>W</kbd><kbd>↑</kbd></div><span>Gas</span>
+          <div><kbd>S</kbd><kbd>↓</kbd></div><span>Brake, then reverse</span>
+          <div><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd></div><span>Steer</span>
+          <div><kbd class="wide">Space</kbd></div><span>Handbrake</span>
+          <div><kbd>M</kbd></div><span>City map</span>
+        </div>
+        <p class="touch-note">On a phone or tablet: steer with the arrows on the left, GAS and BRAKE on the right. Hold BRAKE to reverse.</p>
+        <p class="rules">Stop inside a marker to start a job, then follow the arrow to the pickup and the drop-off. Finish fast and without crashing for bonus cash and stars. Police only care about speeding and careless driving.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="shop" class="screen hidden">
+    <div class="panel shop-panel">
+      <h2>Lucky Lugnut Motors</h2>
+      <p class="sub">Faster cars finish jobs sooner. The speed limit is still 45. You have <b id="shopCash">$0</b>.</p>
+      <div id="shopCars" class="car-grid"></div>
+      <button id="shopClose" class="big-btn">Back to work</button>
+    </div>
+  </div>
+
+  <div id="bigmap" class="screen hidden">
+    <div class="panel map-panel">
+      <canvas id="bigmapCanvas"></canvas>
+      <div class="legend">
+        <span><i style="background:#ff7a3d"></i>Pizza</span>
+        <span><i style="background:#ffcf2e"></i>Taxi</span>
+        <span><i style="background:#3ea6ff"></i>Package</span>
+        <span><i style="background:#ff4d6d"></i>Your target</span>
+        <span><i style="background:#7b5cff"></i>Car lot</span>
+        <span><i style="background:#2b59c3"></i>Police</span>
+        <span><i style="background:#ffd700"></i>Mayor</span>
+      </div>
+      <button id="mapClose" class="big-btn small">Close map (M)</button>
+    </div>
+  </div>
+
+  <div id="win" class="screen hidden">
+    <div class="panel win-panel">
+      <div class="confetti" aria-hidden="true"></div>
+      <h1>You made it!</h1>
+      <p>Mayor Bright reached the stadium just before kickoff. From a rusty old car and zero dollars to the mayor's favorite driver. Plus a $1,000 thank-you tip.</p>
+      <div id="winStats" class="win-stats"></div>
+      <div class="btn-row">
+        <button id="keepBtn" class="big-btn">Keep driving</button>
+        <button id="againBtn" class="ghost-btn">New game</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="screen loading">
+    <div class="logo">Side Hustle <span>City</span></div>
+    <p id="loadMsg">Building the city...</p>
+  </div>
+
+  <noscript><div class="screen loading"><p>Side Hustle City needs JavaScript turned on.</p></div></noscript>
+  <script>
+    setTimeout(function () {
+      if (!window.__shcReady) {
+        var m = document.getElementById('loadMsg');
+        if (m) m.textContent = 'Still loading. If this stays, check your internet connection (the 3D engine loads from a CDN) and refresh.';
+      }
+    }, 12000);
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
