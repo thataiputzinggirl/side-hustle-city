@@ -2,6 +2,8 @@
 
 Okay, so I asked Claude to build me a GTA-style city game with one rule: no crime. No stealing cars, no weapons, and nobody gets hurt. You just drive around a big, bright city and work your way up, one pizza delivery at a time.
 
+And Claude Code built the whole thing in under 45 minutes, without me writing a single line of code.
+
 ### [Play it free in your browser](https://thataiputzinggirl.github.io/side-hustle-city/)
 
 You don't have to download a thing, and it works on your phone too. The gas, brake and steering buttons pop up on their own.
@@ -10,8 +12,8 @@ Hi, I'm Tracy, That AI Putzing Girl. I designed AI products inside Google and De
 
 | | |
 | --- | --- |
-| ![The title screen](docs/screenshots/title.jpg) | ![Driving downtown in the day](docs/screenshots/day.jpg) |
-| ![Driving at dusk](docs/screenshots/dusk.jpg) | ![A pizza delivery in progress](docs/screenshots/job.jpg) |
+| ![Sunrise on the Sunbay Strip in a red convertible](docs/screenshots/sunrise.jpg) | ![Cruising the Sunbay Strip at sunset](docs/screenshots/sunset.jpg) |
+| ![Downtown at night with the buildings lit up and City Hall glowing](docs/screenshots/night.jpg) | ![Heading to grab the pies on a pizza run](docs/screenshots/pizza-run.jpg) |
 
 ## How I made it
 
@@ -54,7 +56,7 @@ Then came the glow up. I grabbed three screenshots of the look I wanted (a red c
 Let's keep going and enhance the visual style and detail of the cars, buildings, people and surroundings so they match the look and detail of the attached reference images.
 ```
 
-About 19 minutes later, Claude had matched the colors and lighting from my screenshots and rebuilt the sky, the roads, the buildings, the cars and the people, checking its work against my references as it went. And I didn't write a single line of code for any of it.
+About 19 minutes later, Claude had matched the colors and lighting from my screenshots and rebuilt the sky, the roads, the buildings, the cars and the people, checking its work against my references as it went. So all in, that's under 45 minutes of Claude building across two prompts, and I didn't write a single line of code for any of it.
 
 | Before the glow up | After the glow up |
 | --- | --- |
