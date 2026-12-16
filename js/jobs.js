@@ -9,10 +9,10 @@ const TYPE_KEYS = ['pizza', 'taxi', 'package'];
 
 function markerMesh(kind, color, css) {
   const g = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.22, 8, 32), new THREE.MeshBasicMaterial({ color }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.4;
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 7, 24, 1, true),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.16, 8, 36), new THREE.MeshBasicMaterial({ color }));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.12;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 7, 28, 1, true),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   col.position.y = 3.5;
   const icon = makeIcon(kind, css);
   icon.position.y = 8.2;
@@ -27,16 +27,17 @@ export class Jobs {
     this.rng = mulberry32(Date.now() & 0xffff);
     this.markers = [];
     this.active = null;
+    this.armed = true; // after a job ends, leave the marker before another can start
     this.spawnTimer = 0;
     this.time = 0;
     this.mayorMarker = null;
     // Target beacon: a tall light column where the player needs to go next.
     this.beacon = new THREE.Group();
-    const bmat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 70, 24, 1, true), bmat);
+    const bmat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 70, 28, 1, true), bmat);
     column.position.y = 35;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(4, 0.3, 8, 36), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.4;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.2, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.12;
     this.beacon.add(column, ring);
     this.beacon.userData = { bmat, ring };
     this.beacon.visible = false;
@@ -50,7 +51,7 @@ export class Jobs {
     this.arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffffff }));
     this.arrowPivot = new THREE.Group();
     this.arrow.rotation.x = -0.7; // tip tilted up so the chase camera sees its face
-    this.arrow.scale.setScalar(0.95);
+    this.arrow.scale.setScalar(0.36);
     this.arrowPivot.add(this.arrow);
     this.arrowPivot.visible = false;
     game.scene.add(this.arrowPivot);
@@ -68,7 +69,7 @@ export class Jobs {
       if (this.markers.some((m) => Math.hypot(m.x - pt.x, m.z - pt.z) < 50)) continue;
       const type = pick(this.rng, TYPE_KEYS), t = JOB_TYPES[type];
       const mesh = markerMesh(type, t.color, t.css);
-      mesh.position.set(pt.x, 0.2, pt.z);
+      mesh.position.set(pt.x, 0, pt.z);
       this.game.scene.add(mesh);
       this.markers.push({ type, x: pt.x, z: pt.z, d: pt.d, mesh, phase: this.rng() * 6 });
       return;
@@ -90,7 +91,7 @@ export class Jobs {
       mesh.scale.setScalar(1.3);
       const lab = makeLabel('THE MAYOR NEEDS A RIDE', { bg: '#c9a23c', size: 34, scale: 0.022 });
       lab.position.y = 8.2; mesh.add(lab);
-      mesh.position.set(pt.x, 0.2, pt.z);
+      mesh.position.set(pt.x, 0, pt.z);
       this.game.scene.add(mesh);
       this.mayorMarker = { type: 'mayor', x: pt.x, z: pt.z, mesh, phase: 0 };
     } else if (!ready && this.mayorMarker) {
@@ -115,7 +116,8 @@ export class Jobs {
       for (let k = 0; k < 40 && !pickup; k++) { const p = randomCurb(this.rng, list); const d = manhattan(p, marker); if (d > 60 && d < 220) pickup = p; }
       pickup = pickup || randomCurb(this.rng, list);
       for (let k = 0; k < 40 && !drop; k++) { const p = randomCurb(this.rng, list); const d = manhattan(p, pickup); if (d > 140 && d < 420) drop = p; }
-      drop = drop || randomCurb(this.rng, list);
+      // Nothing in range after 40 tries: take the farthest of a handful, so a trip is never zero blocks long.
+      if (!drop) drop = Array.from({ length: 12 }, () => randomCurb(this.rng, list)).sort((u, v) => manhattan(v, pickup) - manhattan(u, pickup))[0];
       const dist = manhattan(marker, pickup) + manhattan(pickup, drop);
       this.active = { type: marker.type, stage: 'pickup', who: pick(this.rng, NAMES), pickup, drop, dist,
         total: Math.round(dist / 10.5 + 18), crashes: 0,
@@ -126,9 +128,13 @@ export class Jobs {
     }
     this.beacon.visible = true;
     this.arrowPivot.visible = true;
+    this.showMarkers(false);
     g.sound.start();
     g.hud.showJob(this.active, this.stepText());
   }
+
+  // Other jobs step out of sight while one is under way.
+  showMarkers(on) { for (const m of this.markers) m.mesh.visible = on; if (this.mayorMarker) this.mayorMarker.mesh.visible = on; }
 
   stepText() {
     const a = this.active;
@@ -147,7 +153,7 @@ export class Jobs {
   quit(reason) {
     if (!this.active) return;
     const wasFinal = this.active.final;
-    this.active = null;
+    this.active = null; this.armed = false; this.showMarkers(true);
     this.beacon.visible = false;
     this.arrowPivot.visible = false;
     this.game.hud.hideJob();
@@ -158,7 +164,7 @@ export class Jobs {
 
   complete() {
     const g = this.game, a = this.active;
-    this.active = null;
+    this.active = null; this.armed = false; this.showMarkers(true);
     this.beacon.visible = false;
     this.arrowPivot.visible = false;
     g.hud.hideJob();
@@ -186,21 +192,23 @@ export class Jobs {
     if (!this.active) {
       this.spawnTimer -= dt;
       if (this.markers.length < 5 && this.spawnTimer <= 0) { this.spawnMarker(); this.spawnTimer = 1.5; }
-      for (const m of all) {
-        if (Math.hypot(m.x - p.x, m.z - p.z) < 5.6) { this.start(m); break; }
-      }
+      const here = all.find((m) => Math.hypot(m.x - p.x, m.z - p.z) < 5.6);
+      if (!here) this.armed = true;
+      // Pull over to take a job. Just driving past a marker does not start one.
+      else if (this.armed && Math.abs(p.speed) > 7) g.hud.hint('Slow down to take this job');
+      else if (this.armed) this.start(here);
       return;
     }
     const a = this.active;
     a.left -= dt;
     const t = this.target();
-    this.beacon.position.set(t.x, 0.2, t.z);
+    this.beacon.position.set(t.x, 0, t.z);
     const col = a.type === 'mayor' ? 0xffd700 : a.stage === 'pickup' ? 0x7dff7a : JOB_TYPES[a.type].color;
     this.beacon.userData.bmat.color.setHex(col);
     this.beacon.userData.ring.material.color.setHex(col);
     this.beacon.userData.ring.scale.setScalar(1 + Math.sin(this.time * 4) * 0.08);
     // Arrow above the car.
-    this.arrowPivot.position.set(p.x, p.y + 3.6 + Math.sin(this.time * 3) * 0.15, p.z);
+    this.arrowPivot.position.set(p.x, p.y + 2.25 + Math.sin(this.time * 3) * 0.05, p.z);
     this.arrowPivot.rotation.y = Math.atan2(t.x - p.x, t.z - p.z);
     this.arrow.material.color.setHex(col);
     const dist = Math.hypot(t.x - p.x, t.z - p.z);

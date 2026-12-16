@@ -81,11 +81,11 @@ And if you just want the files, click the green Code button at the top of this p
 ## How to play
 
 - You start in Maple Flats with a beat-up car called the Rustbucket and $0 to your name.
-- Drive into a glowing marker to grab a job. Orange is pizza, yellow is taxi and blue is packages. Follow the arrow over your car to the pickup and then the drop-off, and slow down so you actually stop inside each light beam.
+- Slow down inside a glowing marker to grab a job. Orange is pizza, yellow is taxi and blue is packages. Follow the pink route on the map (and the arrow over your car) to the pickup and then the drop-off, and slow down so you actually stop inside each light beam.
 - Every job pays cash and 1 to 3 stars. You get 1 for finishing, 1 more if you finish with at least 35% of the clock left, and 1 more if you don't crash.
 - Stars open up new parts of the city: Brightline Downtown at 6, Sunbay Strip at 15 and Cedar Hills at 26. And the farther out you go, the better the pay.
 - Cash buys faster cars at Lucky Lugnut Motors, the purple $ marker in Maple Flats.
-- The speed limit is 45 mph everywhere. Speed or crash where a cop can see you and you'll get a ticket. That's it, no chases.
+- The speed limit is 45 mph everywhere. There are no cops at all until you open your second district, so you can make some easy money first. After that, speed, run a red light or crash while a police car is in view and the ticket comes right out of your cash. That's it, no chases.
 - Once every district is open, the mayor's waiting for you at City Hall (the gold marker). Get them to the stadium before kickoff and you win.
 - Your progress saves in your browser automatically, so you can pick up right where you left off.
 
@@ -115,14 +115,15 @@ Want your own copy online too? Upload the folder to a GitHub repository, then go
 | `js/config.js` | Districts, cars, prices, speed limit, day length |
 | `js/city.js` | City layout, roads, sidewalks, ocean, special buildings, barriers, collision helpers |
 | `js/buildings.js` | What stands on each block, and the building facades (windows, balconies, storefronts) |
-| `js/nature.js` | Palms, street trees, pines and bushes |
+| `js/nature.js` | Palms, street trees, pines, hedges and flowers |
 | `js/props.js` | Street lamps, benches, bins, hydrants, bus stops, scooters |
 | `js/textures.js` | Asphalt, concrete, grass, leaves and other textures, painted in code |
-| `js/post.js` | Bloom, color grade and vignette for the High setting |
+| `js/post.js` | Contact shadows, motion blur, bloom and color grade for the High setting |
 | `js/carmodel.js` | Car bodies: sedan, coupe, hatchback, SUV, sports car, convertible, box truck, police |
 | `js/car.js` | The player's car and its driving physics |
 | `js/controls.js` | Keyboard and touch input |
 | `js/traffic.js` | Traffic and police cars |
+| `js/signals.js` | Traffic lights that respond to who is waiting |
 | `js/pedestrians.js` | People on the sidewalks |
 | `js/jobs.js` | Job markers, pickup and drop-off, pay, the mayor job |
 | `js/police.js` | Tickets |

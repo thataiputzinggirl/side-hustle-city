@@ -34,7 +34,7 @@
         <div class="job-row"><span id="jobTime">0:00</span><span id="jobDist">0 m</span><button id="quitJob" class="mini-btn">Quit job</button></div>
       </div>
       <div class="map-wrap">
-        <canvas id="minimap"></canvas>
+        <div class="mini-frame"><canvas id="minimap"></canvas><span id="mapDist"></span></div>
         <div class="map-buttons">
           <button id="mapBtn" class="pill-btn" title="City map (M)">Map</button>
           <button id="muteBtn" class="pill-btn" title="Sound">Sound on</button>
@@ -42,14 +42,14 @@
       </div>
     </div>
     <div id="banner" class="banner"></div>
-    <div id="policeBadge" class="police-badge hidden"><i></i>Police nearby: mind the limit</div>
+    <div id="policeBadge" class="police-badge hidden"><i></i>Police in view: mind the limit and the lights</div>
     <div id="toasts"></div>
     <div id="resultCard" class="result-card hidden"></div>
     <div id="speedo" class="speedo">
       <div class="limit"><small>SPEED<br>LIMIT</small><b>45</b></div>
       <div class="speed"><b id="speed">0</b><small>MPH</small></div>
     </div>
-    <div id="hint" class="hint">Drive into a glowing marker to start a job</div>
+    <div id="hint" class="hint">Pull into a glowing marker to start a job</div>
   </div>
 
   <div id="touch" class="hidden">
@@ -67,7 +67,7 @@
     <div class="title-card">
       <div class="logo">Side Hustle <span>City</span></div>
       <p class="tag">Start with a beat-up car and $0. Deliver pizzas, drive riders and run packages, buy faster cars, open up new districts, and land the biggest job in town.</p>
-      <p class="made-by">Made with Claude Code by <a href="https://www.thataiputzinggirl.com/links" target="_blank" rel="noopener">@thataiputzinggirl</a></p>
+      <p class="made-by">Made with Claude Code by <a href="https://github.com/thataiputzinggirl" target="_blank" rel="noopener">@thataiputzinggirl</a></p>
       <div class="btn-row">
         <button id="playBtn" class="big-btn">Play</button>
         <button id="newBtn" class="ghost-btn hidden">New game</button>
@@ -84,7 +84,7 @@
           <div><kbd>M</kbd></div><span>City map</span>
         </div>
         <p class="touch-note">On a phone or tablet: steer with the arrows on the left, GAS and BRAKE on the right. Hold BRAKE to reverse.</p>
-        <p class="rules">Stop inside a marker to start a job, then follow the arrow to the pickup and the drop-off. Finish fast and without crashing for bonus cash and stars. Police only care about speeding and careless driving.</p>
+        <p class="rules">Slow down inside a marker to start a job, then follow the pink route to the pickup and the drop-off. Finish fast and without crashing for bonus cash and stars. Once your second district opens, police start patrolling. Speed, run a red light or crash where they can see you and the ticket comes out of your cash.</p>
       </div>
     </div>
   </div>
@@ -105,7 +105,7 @@
         <span><i style="background:#ff7a3d"></i>Pizza</span>
         <span><i style="background:#ffcf2e"></i>Taxi</span>
         <span><i style="background:#3ea6ff"></i>Package</span>
-        <span><i style="background:#ff4d6d"></i>Your target</span>
+        <span><i style="background:#ff2fa0"></i>Your route</span>
         <span><i style="background:#7b5cff"></i>Car lot</span>
         <span><i style="background:#2b59c3"></i>Police</span>
         <span><i style="background:#ffd700"></i>Mayor</span>

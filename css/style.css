@@ -135,6 +135,7 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px; margin-right: 4p
 .car-card.current { border-color: var(--good); }
 .swatch { height: 42px; border-radius: 12px 12px 18px 18px; position: relative; }
 .swatch::after { content: ''; position: absolute; left: 22%; right: 30%; top: -12px; height: 16px; background: inherit; border-radius: 10px 10px 0 0; filter: brightness(0.9); }
+.car-photo { width: 100%; aspect-ratio: 480 / 250; object-fit: contain; border-radius: 12px; background: radial-gradient(ellipse at 50% 80%, #ffffff, #dde2ec 75%); }
 .car-name { font-weight: 900; font-size: 17px; }
 .car-blurb { font-size: 12px; color: #4b5480; font-weight: 600; min-height: 30px; }
 .bar { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: #6a7398; }
@@ -163,15 +164,35 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px; margin-right: 4p
   background-size: 90px 70px, 120px 90px, 70px 110px, 100px 80px; background-position: 0 0, 40px 20px, 20px 50px, 60px 10px; animation: confetti 6s linear infinite; }
 @keyframes confetti { to { background-position: 0 420px, 40px 560px, 20px 490px, 60px 410px; } }
 
+/* Street HUD: quiet dark glass, so the city stays the star */
+#hud { --card: rgba(15, 17, 22, 0.62); --muted: rgba(255, 255, 255, 0.66); color: #fff; }
+#hud .stat-card, #hud .job-panel, #hud .pill-btn, #hud .speedo .speed, #hud .toast, #hud .result-card { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.09); }
+#hud .stat-card { border-radius: 14px; } #hud .job-panel { border-radius: 14px; border-top: 3px solid var(--job); }
+#hud .money { color: #7fe3a4; font-weight: 800; font-size: 27px; } #hud .next, #hud .district, #hud .job-type, #hud .job-row #jobDist, #hud .speedo .speed small, #hud .r-title { color: var(--muted); }
+#hud .timer { background: rgba(255, 255, 255, 0.16); height: 6px; } #hud .mini-btn { background: rgba(255, 255, 255, 0.14); color: #fff; } #hud .pill-btn { color: #fff; font-weight: 700; }
+#hud .toast { border-left: 3px solid #9a86ff; border-radius: 12px; font-weight: 700; } #hud .toast.good { border-left-color: #5fd68f; } #hud .toast.bad { border-left-color: #ff6a5f; } #hud .toast.gold { background: var(--card); border-left-color: #f5c542; }
+#hud .result-card { background: rgba(15, 17, 22, 0.8); } #hud .r-stars span { color: rgba(255, 255, 255, 0.2); } #hud .r-bonus { color: rgba(255, 255, 255, 0.5); } #hud .r-bonus.yes, #hud .r-pay { color: #7fe3a4; }
+#hud .speedo .speed { border-radius: 14px; } #hud .speedo.over .speed { background: rgba(150, 24, 18, 0.8); color: #fff; } #hud .limit { color: var(--ink); } #hud .hint { background: rgba(15, 17, 22, 0.62); font-weight: 700; }
+#hud .police-badge { background: rgba(28, 62, 150, 0.85); font-weight: 700; }
+@keyframes flashBad { 0%, 60% { background: rgba(170, 30, 24, 0.85); } 100% { background: var(--card); } }
+.mini-frame { position: relative; line-height: 0; }
+#minimap { width: 252px; height: 178px; border-radius: 16px; border: 2px solid rgba(12, 13, 16, 0.75); background: #5f7f92; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35); }
+#mapDist { position: absolute; left: 12px; top: 10px; line-height: 1.1; font-weight: 800; font-size: 15px; color: #fff; text-shadow: 0 0 4px #000, 0 1px 3px #000; }
+.map-wrap { position: fixed; left: calc(16px + var(--safe-l)); bottom: calc(16px + var(--safe-b)); align-items: flex-start; flex-direction: column-reverse; gap: 8px; }
+.topbar .job-panel { margin: 0 auto; transform: translateX(-85px); }
+/* On phones the steering buttons own the bottom corners, so the map moves up top. */
+.touch .map-wrap { position: static; align-items: center; flex-direction: column; gap: 6px; } .touch #minimap { width: 150px; height: 116px; } .touch .topbar .job-panel { transform: none; margin: 0; } .touch #mapDist { display: none; }
+
 /* Small screens: phones in portrait */
 @media (max-width: 760px) {
   .stat-card { min-width: 0; padding: 8px 12px; border-radius: 16px; }
   .money { font-size: 22px; }
   .next { display: none; }
   .district { font-size: 11px; }
+  .topbar .job-panel, .touch .topbar .job-panel { transform: translateX(-50%); }
   .job-panel { position: fixed; top: calc(176px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(92vw, 380px); padding: 8px 12px; border-top-width: 5px; }
   .job-step { font-size: 15px; margin-bottom: 6px; }
-  #minimap { width: 120px; height: 120px; border-width: 4px; }
+  #minimap, .touch #minimap { width: 132px; height: 104px; }
   .map-buttons .pill-btn { font-size: 11px; padding: 5px 9px; }
   .police-badge { top: calc(98px + var(--safe-t)); font-size: 11px; padding: 5px 10px; }
   .speedo { right: 50%; transform: translateX(50%); bottom: calc(112px + var(--safe-b)); gap: 6px; }
@@ -200,7 +221,8 @@ kbd { display: inline-block; min-width: 26px; padding: 3px 7px; margin-right: 4p
   .stat-card { padding: 6px 12px; }
   .money { font-size: 20px; }
   .next { display: none; }
-  #minimap { width: 104px; height: 104px; border-width: 4px; }
+  #minimap, .touch #minimap { width: 128px; height: 92px; }
+  .topbar .job-panel, .touch .topbar .job-panel { transform: translateX(-50%); }
   .job-panel { position: fixed; top: calc(8px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(40vw, 340px); padding: 6px 12px; }
   .job-step { font-size: 14px; margin-bottom: 4px; }
   .police-badge { top: calc(84px + var(--safe-t)); font-size: 11px; }

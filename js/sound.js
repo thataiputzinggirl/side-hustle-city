@@ -1,6 +1,6 @@
 // All audio is synthesized with Web Audio: an engine hum, a looping tune and
 // short effects. Nothing is downloaded.
-let ctx = null, master, musicBus, sfxBus, eng = null, noiseBuf = null, timer = null;
+let ctx = null, master, musicBus, sfxBus, eng = null, tire = null, noiseBuf = null, timer = null;
 let muted = false, step = 0, nextTime = 0;
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -65,6 +65,10 @@ export const Sound = {
     o1.connect(f); o2.connect(f); f.connect(g).connect(sfxBus);
     o1.start(); o2.start();
     eng = { o1, o2, f, g };
+    // Tires: a looping band of noise that only opens up in a slide.
+    const ts = ctx.createBufferSource(), tf = ctx.createBiquadFilter(), tg = ctx.createGain();
+    ts.buffer = noiseBuf; ts.loop = true; tf.type = 'bandpass'; tf.frequency.value = 1150; tf.Q.value = 5; tg.gain.value = 0;
+    ts.connect(tf).connect(tg).connect(sfxBus); ts.start(); tire = tg;
     nextTime = ctx.currentTime + 0.1;
     timer = setInterval(scheduleMusic, 60);
   },
@@ -77,12 +81,15 @@ export const Sound = {
   },
   engine(speedFrac, throttle, on) {
     if (!eng) return;
-    const t = ctx.currentTime, f = 42 + speedFrac * 150 + throttle * 14;
+    // Five gears: the pitch climbs, then drops back at each shift.
+    const t = ctx.currentTime, pos = speedFrac * 5, gear = Math.min(4, Math.floor(pos)), f = 44 + (pos - gear) * (78 - gear * 6) + gear * 11 + throttle * 16;
     eng.o1.frequency.setTargetAtTime(f, t, 0.06);
     eng.o2.frequency.setTargetAtTime(f * 0.501, t, 0.06);
     eng.f.frequency.setTargetAtTime(380 + speedFrac * 1500 + throttle * 350, t, 0.08);
     eng.g.gain.setTargetAtTime(on ? 0.035 + throttle * 0.035 + speedFrac * 0.03 : 0, t, 0.1);
   },
+  skid(v) { if (tire) tire.gain.setTargetAtTime(v * 0.16, ctx.currentTime, 0.05); },
+  horn() { if (!ctx) return; const t = ctx.currentTime; for (const f of [392, 494]) tone(f, t, 0.28, 'sawtooth', 0.04); },
   pickup() { if (!ctx) return; const t = ctx.currentTime; tone(660, t, 0.1, 'square', 0.12); tone(990, t + 0.08, 0.18, 'square', 0.12); },
   start() { if (!ctx) return; const t = ctx.currentTime; [523, 659, 784].forEach((f, k) => tone(f, t + k * 0.07, 0.12, 'triangle', 0.18)); },
   cash() { if (!ctx) return; const t = ctx.currentTime; [784, 988, 1175, 1568].forEach((f, k) => tone(f, t + k * 0.06, 0.15, 'square', 0.1)); noise(t + 0.25, 0.08, 0.1, 6000, sfxBus, 'highpass'); },

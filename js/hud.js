@@ -1,42 +1,40 @@
 // On-screen display: cash, stars, speed, the job panel, toasts, the
 // rotating minimap and the full city map.
 import { DISTRICTS, JOB_TYPES, MPH, SPEED_LIMIT } from './config.js';
-import { N, HALF, RH, blockRect, districtOfCell, roadAt, SPECIAL, PLACES, districtAt, inBand } from './city.js';
+import { N, HALF, RH, blockRect, districtOfCell, roadAt, SPECIAL, PLACES, districtAt, inBand, findRoute } from './city.js';
 import { fmtMoney, fmtTime, FONT } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const W = 270; // the map shows world x and z from -270 to 270
 
+const ROUTE = '#ff2fa0';
+
 // Draw the whole city once onto a canvas; the minimap and big map reuse it.
 function drawCity(ctx, px, unlocked) {
-  const k = px / (2 * W), m = (v) => (v + W) * k;
-  ctx.fillStyle = '#4cc0ea'; ctx.fillRect(0, 0, px, px);
-  const L = HALF + 24;
-  ctx.fillStyle = '#ead39a'; ctx.fillRect(m(-L - 4), m(-L - 4), (2 * L + 8) * k, (2 * L + 8) * k);
-  for (let d = 0; d < 4; d++) {
-    const sx = d === 1 || d === 3 ? 0 : -L, sz = d >= 2 ? -L : 0;
-    ctx.fillStyle = DISTRICTS[d].map; ctx.fillRect(m(sx), m(sz), L * k, L * k);
-  }
-  ctx.fillStyle = '#5b6273';
-  for (let r = 0; r <= N; r++) {
-    const c = roadAt(r);
-    ctx.fillRect(m(-HALF - RH), m(c - RH), (2 * HALF + 2 * RH) * k, 2 * RH * k);
-    ctx.fillRect(m(c - RH), m(-HALF - RH), 2 * RH * k, (2 * HALF + 2 * RH) * k);
-  }
+  const k = px / (2 * W), m = (v) => (v + W) * k, L = HALF + 24;
+  ctx.fillStyle = '#5f7f92'; ctx.fillRect(0, 0, px, px);
+  ctx.fillStyle = '#a39a86'; ctx.fillRect(m(-L - 4), m(-L - 4), (2 * L + 8) * k, (2 * L + 8) * k);
+  const LAND = ['#75806a', '#7c8086', '#8f8873', '#69785d'], LOT = ['#828d76', '#8b9096', '#9d967f', '#748467'];
+  for (let d = 0; d < 4; d++) { ctx.fillStyle = LAND[d]; ctx.fillRect(m(d === 1 || d === 3 ? 0 : -L), m(d >= 2 ? -L : 0), L * k, L * k); }
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const b = blockRect(i, j);
-    ctx.fillStyle = '#e4e6ec'; ctx.fillRect(m(b.x0 - 4), m(b.z0 - 4), (b.x1 - b.x0 + 8) * k, (b.z1 - b.z0 + 8) * k);
-    let col = DISTRICTS[districtOfCell(i, j)].mapLot;
-    if (i === SPECIAL.lot.i && j === SPECIAL.lot.j) col = '#7b5cff';
-    if (i === SPECIAL.hall.i && j === SPECIAL.hall.j) col = '#e8c25a';
-    if (i === SPECIAL.stadium.i && j === SPECIAL.stadium.j) col = '#3d7bd9';
-    ctx.fillStyle = col; ctx.fillRect(m(b.x0), m(b.z0), (b.x1 - b.x0) * k, (b.z1 - b.z0) * k);
+    let col = LOT[districtOfCell(i, j)];
+    if (i === SPECIAL.lot.i && j === SPECIAL.lot.j) col = '#8a78d6';
+    if (i === SPECIAL.hall.i && j === SPECIAL.hall.j) col = '#c6ab62';
+    if (i === SPECIAL.stadium.i && j === SPECIAL.stadium.j) col = '#6a8fc4';
+    ctx.fillStyle = col; ctx.fillRect(m(b.x0 - 4), m(b.z0 - 4), (b.x1 - b.x0 + 8) * k, (b.z1 - b.z0 + 8) * k);
+  }
+  for (let r = 0; r <= N; r++) {
+    const c = roadAt(r), w = r === N / 2 ? RH + 2 : RH;
+    ctx.fillStyle = '#e9ebed';
+    ctx.fillRect(m(-HALF - RH), m(c - w), (2 * HALF + 2 * RH) * k, 2 * w * k);
+    ctx.fillRect(m(c - w), m(-HALF - RH), 2 * w * k, (2 * HALF + 2 * RH) * k);
   }
   for (let d = 1; d < 4; d++) {
     if (unlocked[d]) continue;
     const east = d === 1 || d === 3, north = d >= 2;
     const x0 = east ? 11 : -L, z0 = north ? -L : 11, w = L - 11;
-    ctx.fillStyle = 'rgba(20,24,48,0.62)'; ctx.fillRect(m(x0), m(z0), w * k, w * k);
+    ctx.fillStyle = 'rgba(18,20,26,0.66)'; ctx.fillRect(m(x0), m(z0), w * k, w * k);
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = `800 ${Math.round(px / 26)}px ${FONT}`;
     ctx.fillText(`Locked: ${DISTRICTS[d].stars} ★`, m(x0 + w / 2), m(z0 + w / 2));
@@ -64,7 +62,7 @@ export class Hud {
   resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const size = this.mini.clientWidth || 160;
-    this.mini.width = this.mini.height = Math.round(size * dpr);
+    this.mini.width = Math.round(size * dpr); this.mini.height = Math.round((this.mini.clientHeight || size) * dpr);
   }
 
   update(force) {
@@ -91,12 +89,20 @@ export class Hud {
     }
     if (this.hintTimer > 0) { this.hintTimer -= dt; if (this.hintTimer <= 0) this.defaultHint(); }
     if (this.resultTimer > 0) { this.resultTimer -= dt; if (this.resultTimer <= 0) $('resultCard').classList.add('hidden'); }
+    this.routeTimer = (this.routeTimer || 0) - dt;
+    if (this.routeTimer <= 0) { this.routeTimer = 0.25; const t = this.game.jobs.target(); this.route = t ? findRoute(p, t, this.game.save.unlocked) : null; }
     this.drawMini();
+  }
+
+  // Street distance left, in miles and feet like a US map app.
+  distText() {
+    let d = 0; const r = this.route || []; for (let i = 1; i < r.length; i++) d += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]);
+    const ft = d * 3.281; return ft < 528 ? `${Math.max(10, Math.round(ft / 10) * 10)} ft` : `${(ft / 5280).toFixed(2)} mi`;
   }
 
   defaultHint() {
     const g = this.game;
-    let t = 'Drive into a glowing marker to start a job';
+    let t = 'Pull into a glowing marker to start a job';
     if (g.jobs.active) t = '';
     else if (g.jobs.mayorMarker) t = 'The mayor is waiting at City Hall (gold marker)';
     $('hint').textContent = t;
@@ -139,7 +145,7 @@ export class Hud {
 
   updateJob(a, dist) {
     $('jobTime').textContent = fmtTime(a.left);
-    $('jobDist').textContent = `${Math.round(dist)} m`;
+    $('jobDist').textContent = this.distText();
     const f = Math.max(0, a.left / a.total);
     $('timerFill').style.width = (f * 100).toFixed(1) + '%';
     $('timerFill').classList.toggle('low', f < 0.25);
@@ -159,39 +165,36 @@ export class Hud {
 
   // Minimap turns with the car so "up" is always the way you are facing.
   drawMini() {
-    const c = this.mini, ctx = c.getContext('2d'), sz = c.width, half = sz / 2;
-    const p = this.game.player, R = 125, k = half / R, a = p.heading - Math.PI;
-    const ps = this.pre.width / (2 * W);
-    ctx.save();
-    ctx.clearRect(0, 0, sz, sz);
-    ctx.beginPath(); ctx.arc(half, half, half - 2, 0, Math.PI * 2); ctx.clip();
-    ctx.fillStyle = '#4cc0ea'; ctx.fillRect(0, 0, sz, sz);
-    ctx.translate(half, half);
-    ctx.rotate(a);
-    const f = k / ps;
-    ctx.drawImage(this.pre, -(p.x + W) * ps * f, -(p.z + W) * ps * f, this.pre.width * f, this.pre.height * f);
-    ctx.restore();
+    const c = this.mini, ctx = c.getContext('2d'), w = c.width, h = c.height, cx = w / 2, cy = h * 0.66, u = Math.min(w, h) / 160;
+    const p = this.game.player, k = Math.min(w, h) / (150 + Math.abs(p.speed) * 2.2), a = p.heading - Math.PI, ps = this.pre.width / (2 * W), f = k / ps;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#5f7f92'; ctx.fillRect(0, 0, w, h);
     const ca = Math.cos(a), sa = Math.sin(a);
-    const toMini = (x, z) => { const dx = x - p.x, dz = z - p.z; return [half + (dx * ca - dz * sa) * k, half + (dx * sa + dz * ca) * k]; };
-    const dot = (x, z, color, r, clampEdge) => {
-      let [mx, my] = toMini(x, z);
-      const ox = mx - half, oy = my - half, d = Math.hypot(ox, oy), lim = half - r - 4;
-      if (d > lim) { if (!clampEdge) return; mx = half + (ox / d) * lim; my = half + (oy / d) * lim; }
+    ctx.translate(cx, cy); ctx.rotate(a);
+    ctx.drawImage(this.pre, -(p.x + W) * ps * f, -(p.z + W) * ps * f, this.pre.width * f, this.pre.height * f);
+    const g = this.game, t = g.jobs.target();
+    if (t && this.route) {
+      ctx.lineJoin = ctx.lineCap = 'round';
+      for (const [col, lw] of [['rgba(90,10,60,0.55)', 9.5], [ROUTE, 6.5]]) { ctx.strokeStyle = col; ctx.lineWidth = lw * u; ctx.beginPath(); this.route.forEach(([x, z], i) => { const q = i ? [x, z] : [p.x, p.z]; ctx[i ? 'lineTo' : 'moveTo']((q[0] - p.x) * k, (q[1] - p.z) * k); }); ctx.stroke(); }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const dot = (x, z, color, r, keep) => {
+      const dx = x - p.x, dz = z - p.z; let mx = cx + (dx * ca - dz * sa) * k, my = cy + (dx * sa + dz * ca) * k; const e = r + 4 * u;
+      if (mx < e || my < e || mx > w - e || my > h - e) { if (!keep) return; mx = Math.max(e, Math.min(w - e, mx)); my = Math.max(e, Math.min(h - e, my)); }
       ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
-      ctx.lineWidth = Math.max(1.5, sz / 90); ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.lineWidth = 1.6 * u; ctx.strokeStyle = '#111317'; ctx.stroke();
     };
-    const g = this.game, u = sz / 160;
-    for (const pc of g.traffic.police) dot(pc.x, pc.z, '#2b59c3', 2.6 * u, false);
-    for (const m of g.jobs.markers) dot(m.x, m.z, JOB_TYPES[m.type].css, 4 * u, !g.jobs.active);
-    dot(PLACES.carLot.x, PLACES.carLot.z, '#7b5cff', 4 * u, false);
-    if (g.jobs.mayorMarker) dot(g.jobs.mayorMarker.x, g.jobs.mayorMarker.z, '#ffd700', 5.5 * u, true);
-    const t = g.jobs.target();
-    if (t) dot(t.x, t.z, g.jobs.active.stage === 'pickup' && !g.jobs.active.final ? '#7dff7a' : '#ff4d6d', (5 + Math.sin(performance.now() / 150)) * u, true);
-    // The player, always pointing up.
-    ctx.save(); ctx.translate(half, half);
-    ctx.beginPath(); ctx.moveTo(0, -8 * u); ctx.lineTo(6 * u, 7 * u); ctx.lineTo(0, 3.5 * u); ctx.lineTo(-6 * u, 7 * u); ctx.closePath();
-    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#1b2350'; ctx.stroke();
-    ctx.restore();
+    for (const pc of g.traffic.police) dot(pc.x, pc.z, '#3f7dff', 3 * u, false);
+    if (!g.jobs.active) for (const m of g.jobs.markers) dot(m.x, m.z, JOB_TYPES[m.type].css, 5 * u, true);
+    dot(PLACES.carLot.x, PLACES.carLot.z, '#8a6cff', 4.5 * u, false);
+    if (g.jobs.mayorMarker) dot(g.jobs.mayorMarker.x, g.jobs.mayorMarker.z, '#ffd700', 6 * u, true);
+    if (t) dot(t.x, t.z, ROUTE, (6 + Math.sin(performance.now() / 180) * 0.7) * u, true);
+    // North marker on the frame, and the player, always pointing up.
+    const nx = Math.sin(a), ny = -Math.cos(a), far = Math.min(Math.abs(nx) > 1e-3 ? (nx > 0 ? w - cx : cx) / Math.abs(nx) : 1e9, Math.abs(ny) > 1e-3 ? (ny > 0 ? h - cy : cy) / Math.abs(ny) : 1e9) - 11 * u;
+    ctx.beginPath(); ctx.arc(cx + nx * far, cy + ny * far, 8 * u, 0, 7); ctx.fillStyle = '#0d0e11'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `800 ${10 * u}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', cx + nx * far, cy + ny * far + 0.5 * u);
+    ctx.beginPath(); ctx.arc(cx, cy, 10 * u, 0, 7); ctx.fillStyle = '#0d0e11'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, cy - 7 * u); ctx.lineTo(cx + 5 * u, cy + 5 * u); ctx.lineTo(cx, cy + 2.4 * u); ctx.lineTo(cx - 5 * u, cy + 5 * u); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill();
+    const el = $('mapDist'), txt = t && this.route ? this.distText() : ''; if (el.textContent !== txt) el.textContent = txt;
   }
 
   // The full city map, north up.
@@ -202,6 +205,7 @@ export class Hud {
     ctx.drawImage(this.pre, ox, oy, sz, sz);
     const k = sz / (2 * W), m = (x, z) => [ox + (x + W) * k, oy + (z + W) * k];
     const g = this.game, u = sz / 600;
+    if (g.jobs.target()) { const r = findRoute(g.player, g.jobs.target(), g.save.unlocked); ctx.strokeStyle = ROUTE; ctx.lineWidth = 7 * u; ctx.lineJoin = ctx.lineCap = 'round'; ctx.beginPath(); r.forEach(([x, z], i) => ctx[i ? 'lineTo' : 'moveTo'](...m(x, z))); ctx.stroke(); }
     const dot = (x, z, color, r) => { const [a, b] = m(x, z); ctx.beginPath(); ctx.arc(a, b, r * u, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#fff'; ctx.stroke(); };
     ctx.font = `800 ${Math.round(15 * u)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const labels = [[-125, 125, 0], [125, 125, 1], [-125, -125, 2], [125, -125, 3]];
@@ -212,11 +216,11 @@ export class Hud {
       ctx.fillRect(a - w / 2, b - 12 * u, w, 24 * u); ctx.fillStyle = '#fff'; ctx.fillText(DISTRICTS[d].name, a, b);
     }
     for (const pc of g.traffic.police) dot(pc.x, pc.z, '#2b59c3', 4);
-    for (const mk of g.jobs.markers) dot(mk.x, mk.z, JOB_TYPES[mk.type].css, 9);
+    if (!g.jobs.active) for (const mk of g.jobs.markers) dot(mk.x, mk.z, JOB_TYPES[mk.type].css, 9);
     dot(PLACES.carLot.x, PLACES.carLot.z, '#7b5cff', 7);
     if (g.jobs.mayorMarker) dot(g.jobs.mayorMarker.x, g.jobs.mayorMarker.z, '#ffd700', 9);
     const t = g.jobs.target();
-    if (t) dot(t.x, t.z, '#ff4d6d', 9);
+    if (t) dot(t.x, t.z, ROUTE, 9);
     const p = g.player, [a, b] = m(p.x, p.z);
     ctx.save(); ctx.translate(a, b); ctx.rotate(Math.PI - p.heading);
     ctx.beginPath(); ctx.moveTo(0, -12 * u); ctx.lineTo(9 * u, 10 * u); ctx.lineTo(0, 5 * u); ctx.lineTo(-9 * u, 10 * u); ctx.closePath();
