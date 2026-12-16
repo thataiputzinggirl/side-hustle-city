@@ -247,6 +247,20 @@ function buildGantries(root, vmat) {
   const m = new THREE.Mesh(merge(steel), vmat); m.castShadow = true; root.add(m, new THREE.Mesh(merge(faces), face));
 }
 
+// An easter egg on the boulevard in Maple Flats: the billboard of the person who prompted this city.
+function buildMyBillboard(root) {
+  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x2b2e32, roughness: 0.6, metalness: 0.4 });
+  const frame = new THREE.Mesh(merge([box(12.4, 6.4, 0.3, 0, 0, 0, 0xffffff), box(0.75, 15, 0.75, 0, -7.4, -0.5, 0xffffff), box(12.2, 0.12, 1, 0, -3.3, 0.45, 0xffffff)]), steel);
+  frame.castShadow = true;
+  const face = new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.6 }), panel = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), face);
+  panel.position.z = 0.17; g.add(frame, panel); g.position.set(-14.5, 14.8, 150); g.rotation.y = Math.PI - 0.3; root.add(g);
+  new THREE.TextureLoader().load(new URL('../img/billboard.jpg', import.meta.url).href, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    face.map = face.emissiveMap = t; face.color.set(0xffffff); face.emissive.set(0xffffff); face.needsUpdate = true;
+  });
+  return (night) => { face.emissiveIntensity = face.map ? 0.12 + night * 0.65 : 0; }; // lit up after dark
+}
+
 export function buildCity(scene, quality = 'high') {
   const rng = mulberry32(20261214);
   const root = new THREE.Group();
@@ -390,6 +404,7 @@ export function buildCity(scene, quality = 'high') {
   buildSolids();
   const signals = new Signals(root, quality);
   buildGantries(root, vmat);
+  const lightMyBillboard = buildMyBillboard(root);
 
   // Display cars at the car lot.
   ['pep', 'comet', 'breeze', 'bolt'].forEach((id, k) => {
@@ -451,7 +466,7 @@ export function buildCity(scene, quality = 'high') {
     setPace(v) { uniforms.uPace.value = v; },
     setSea(tex) { water.material.envMap = tex; },
     setLighting({ night, sunDir, sunOn }) {
-      uniforms.uNight.value = night; uniforms.uSunOn.value = sunOn; uLampNight.value = night; uniforms.onNight(night); uniforms.uSun.value.copy(sunDir);
+      uniforms.uNight.value = night; uniforms.uSunOn.value = sunOn; uLampNight.value = night; lightMyBillboard(night); uniforms.onNight(night); uniforms.uSun.value.copy(sunDir);
       lamps.headMat.color.copy(lampOff).lerp(lampOn, night).multiplyScalar(1 + night * 3);
       lamps.poolMat.opacity = night * lamps.poolPower;
     },

@@ -119,6 +119,7 @@ Want your own copy online too? Upload the folder to a GitHub repository, then go
 | --- | --- |
 | `index.html` | Page layout: HUD, title, car lot, map and win screens |
 | `css/style.css` | All styling, including the phone layouts |
+| `img/billboard.jpg` | My billboard (please swap in your own face if you make your own version) |
 | `js/main.js` | Wires everything together, game loop, camera, screens |
 | `js/config.js` | Districts, cars, prices, speed limit, day length |
 | `js/city.js` | City layout, roads, sidewalks, ocean, special buildings, barriers, collision helpers |
@@ -151,4 +152,4 @@ If you're tinkering, add `?dev` to the end of the address (like `http://localhos
 
 It's MIT licensed, so you can copy it, change it and share it. If you build your own version, keeping the "Made with Claude Code by @thataiputzinggirl" line on the title and win screens is totally up to you.
 
-Side Hustle City is an original game. It isn't affiliated with or endorsed by Rockstar Games, Take-Two Interactive or GTA, and it doesn't use anything from any other game. Every building, car, person and sound in it is made in code.
+Side Hustle City is an original game. It isn't affiliated with or endorsed by Rockstar Games, Take-Two Interactive or GTA, and it doesn't use anything from any other game. Every building, car, person and sound in it is made in code. The only picture in the game is my billboard, so keep an eye out for it while you're delivering pizzas in Maple Flats.
