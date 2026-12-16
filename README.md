@@ -58,9 +58,9 @@ Let's keep going and enhance the visual style and detail of the cars, buildings,
 
 About 19 minutes later, Claude had matched the colors and lighting from my screenshots and rebuilt the sky, the roads, the buildings, the cars and the people, checking its work against my references as it went. So all in, that's under 45 minutes of Claude building across two prompts, and I didn't write a single line of code for any of it.
 
-| Before the glow up | After the glow up |
+| Before the glow up | The game now |
 | --- | --- |
-| ![The first version, with blocky cars and flat colors](docs/screenshots/before.jpg) | ![After the glow up, a red convertible on a palm tree street at sunset](docs/screenshots/after.jpg) |
+| ![The first version, with blocky cars and flat colors](docs/screenshots/before.jpg) | ![The game now, a red convertible on a palm tree street at sunset](docs/screenshots/after.jpg) |
 
 Want to try it on your own version? Attach two or three screenshots of any look you love, a real city, a movie, a game, whatever, and send that same prompt. Claude uses them as a guide and draws everything in code, just like it did with mine.
 
