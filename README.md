@@ -2,7 +2,7 @@
 
 I asked Claude to build me a GTA-style city game with one rule: no crime. No stealing cars, no weapons, and nobody gets hurt. You just drive around a big, bright city and work your way up, one pizza delivery at a time.
 
-Claude Code built the first version in under 45 minutes, and then I kept sending it notes until it looked and drove the way I wanted. I didn't write a single line of code for any of it.
+And Claude Code built the first version in under 45 minutes, without me writing a single line of code.
 
 ### [Play it free in your browser](https://thataiputzinggirl.github.io/side-hustle-city/)
 
@@ -56,19 +56,11 @@ Then came the glow up. I grabbed three screenshots of the look I wanted (a red c
 Let's keep going and enhance the visual style and detail of the cars, buildings, people and surroundings so they match the look and detail of the attached reference images.
 ```
 
-About 19 minutes later, Claude had matched the colors and lighting from my screenshots and rebuilt the sky, the roads, the buildings, the cars and the people, checking its work against my references as it went. So all in, that's under 45 minutes of Claude building across two prompts.
+About 19 minutes later, Claude had matched the colors and lighting from my screenshots and rebuilt the sky, the roads, the buildings, the cars and the people, checking its work against my references as it went. So all in, that's under 45 minutes of Claude building across two prompts, and I didn't write a single line of code for any of it.
 
-And then I got picky. I found three more screenshots that looked even more realistic and sent this:
-
-```text
-can you double check the GTA-style game in this project, double check all the game logic, check all the driving mechanics, and really enhance the visual styling and detail of the cars, buildings, people, and surroundings to be the aesthetic style and detail as the attached references to make the game as ultra-realistic looking as possible.
-```
-
-After that I just played it and told Claude what bugged me, the same way you'd text a friend. The pickups were on the sidewalk, so I kept hopping the curb. The police cars didn't look like police cars. The green lights looked white in the daytime. The sun stopped before it touched the water. The buildings flashed at night, and people leapfrogged out of my way like they were in gym class. Claude tracked each one down and fixed it, and that's the version you're playing now. (These extra rounds came after the first 45 minutes.)
-
-| The first version | After the glow up | Now |
-| --- | --- | --- |
-| ![The first version, with blocky cars and flat colors](docs/screenshots/before.jpg) | ![After the glow up, a purple sunrise over the city](docs/screenshots/after.jpg) | ![The game now, a red convertible on a palm tree street at sunset](docs/screenshots/now.jpg) |
+| Before the glow up | After the glow up |
+| --- | --- |
+| ![The first version, with blocky cars and flat colors](docs/screenshots/before.jpg) | ![After the glow up, a red convertible on a palm tree street at sunset](docs/screenshots/after.jpg) |
 
 Want to try it on your own version? Attach two or three screenshots of any look you love, a real city, a movie, a game, whatever, and send that same prompt. Claude uses them as a guide and draws everything in code, just like it did with mine.
 
