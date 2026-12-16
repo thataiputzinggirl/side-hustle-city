@@ -1,8 +1,9 @@
 // People on the sidewalks: some walk laps around their block, some stand in
 // small groups, sit on planters or check their phones. Bodies are lofted from
 // real proportions, and hips, knees, shoulders and elbows bend in the vertex
-// shader, so a whole crowd draws in a few calls. When the player's car comes
-// close they hop up onto the block, out of reach, and step back once it passes.
+// shader, so a whole crowd draws in a few calls. Each person watches the car's
+// path. If it is about to reach them they take a quick step out of the way, or a
+// short jump when it is very close, then catch their balance and walk back.
 import * as THREE from 'three';
 import { N, blockRect, BLOCK, SIDEWALK_Y, LOT_Y, districtOfCell } from './city.js';
 import { paint, merge, mulberry32, pick } from './util.js';
@@ -14,6 +15,7 @@ const BOTTOMS = [0x27344c, 0x36465f, 0x1b1c20, 0x59654a, 0xb3a48a, 0x6d5842, 0x4
 const SHOES = [0xdedbd4, 0x1a1a1d, 0x6d553c, 0xa83a3a, 0xe9e7e2];
 const OFF = 2.2; // sidewalk center line, outside the block edge
 const PER = 4 * (BLOCK + 2 * OFF);
+const CLEAR = 1.75; // how far to the side of the car's center counts as safe
 const uTime = { value: 0 };
 // Joint heights: hip, knee, shoulder, elbow.
 const HIP = 0.93, KNEE = 0.5, SHO = 1.42, ELB = 1.13;
@@ -82,19 +84,20 @@ function personGeo(rng, low) {
   return g;
 }
 
-// aAnim: x phase, y walking 0 to 1, z pose (0 stand, 1 phone, 2 sit, 3 hands on hips).
+// aAnim: x phase, y walking 0 to 1 (more is a run), z pose (0 stand, 1 phone, 2 sit, 3 hands on hips), w bracing 0 to 1.
 function patch(shader, withNormal) {
   shader.uniforms.uTime = uTime;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>
-      attribute float aPart; attribute vec3 aAnim; uniform float uTime;
+      attribute float aPart; attribute vec4 aAnim; uniform float uTime;
       void bend(inout vec3 p, inout vec3 n, float piv, float pz, float a) { float c = cos(a), s = sin(a), y = p.y - piv, z = p.z - pz; p.yz = vec2(piv + y * c - z * s, pz + y * s + z * c); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c); }
       void bendSide(inout vec3 p, inout vec3 n, float piv, float px, float a) { float c = cos(a), s = sin(a), y = p.y - piv, x = p.x - px; p.xy = vec2(px + x * c - y * s, piv + x * s + y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c); }
       void pose(inout vec3 p, inout vec3 n) {
-        float ph = uTime * 6.6 + aAnim.x, wk = aAnim.y, kind = floor(aAnim.z + 0.5), idle = sin(uTime * 1.1 + aAnim.x);
+        float ph = uTime * 6.6 + aAnim.x, wk = aAnim.y, br = aAnim.w, kind = floor(aAnim.z + 0.5), idle = sin(uTime * 1.1 + aAnim.x);
         if (aPart > 0.5 && aPart < 2.5) {
           float sd = aPart < 1.5 ? 1.0 : -1.0, sw = sin(ph) * sd, hip = -sw * 0.46 * wk, knee = (0.14 + 0.72 * max(0.0, cos(ph) * sd)) * wk;
           if (kind == 2.0) { hip = -1.45; knee = 1.4; }
+          hip -= br * (sd > 0.0 ? 0.75 : 0.35); knee += br * (sd > 0.0 ? 1.15 : 0.85); // bent knees, one foot ahead
           bend(p, n, ${KNEE.toFixed(2)}, 0.0, knee * smoothstep(${(KNEE + 0.07).toFixed(2)}, ${(KNEE - 0.07).toFixed(2)}, position.y));
           bend(p, n, ${HIP.toFixed(2)}, 0.0, hip * smoothstep(${(HIP + 0.03).toFixed(2)}, ${(HIP - 0.1).toFixed(2)}, position.y));
         } else if (aPart > 2.5) {
@@ -102,11 +105,12 @@ function patch(shader, withNormal) {
           if (kind == 1.0 && sd > 0.0) { arm = -0.75 + 0.03 * idle; elbow = -1.55; inn = -0.25; }
           if (kind == 2.0) { arm = -0.45; elbow = -0.65; }
           if (kind == 3.0) { arm = 0.25; elbow = -0.2; out1 = 0.62; inn = -1.5; }
+          arm -= br * 0.55; elbow -= br * 0.75; out1 += br * 0.5; // arms come up for balance
           float lower = smoothstep(${(ELB + 0.05).toFixed(2)}, ${(ELB - 0.05).toFixed(2)}, position.y), px = sd * 0.215;
           bend(p, n, ${ELB.toFixed(2)}, 0.0, elbow * lower); bendSide(p, n, ${ELB.toFixed(2)}, px, sd * inn * lower);
           bend(p, n, ${SHO.toFixed(2)}, 0.0, arm); bendSide(p, n, ${SHO.toFixed(2)}, px, sd * out1);
-        } else { float up = smoothstep(0.95, 1.5, p.y); bendSide(p, n, 0.95, 0.0, (sin(ph) * 0.03 * wk + idle * 0.012 * (1.0 - wk)) * up); if (kind == 1.0) bend(p, n, 1.52, 0.0, 0.32 * smoothstep(1.5, 1.6, position.y)); if (kind == 2.0) bend(p, n, 0.93, 0.0, 0.1 * up); }
-        p.y += (0.5 - 0.5 * cos(ph * 2.0)) * 0.028 * wk - (kind == 2.0 ? 0.42 : 0.0);
+        } else { float up = smoothstep(0.95, 1.5, p.y); bendSide(p, n, 0.95, 0.0, (sin(ph) * 0.03 * wk + idle * 0.012 * (1.0 - wk)) * up); if (kind == 1.0) bend(p, n, 1.52, 0.0, 0.32 * smoothstep(1.5, 1.6, position.y)); if (kind == 2.0) bend(p, n, 0.93, 0.0, 0.1 * up); bend(p, n, 0.95, 0.0, 0.24 * br * up); }
+        p.y += (0.5 - 0.5 * cos(ph * 2.0)) * 0.028 * wk - (kind == 2.0 ? 0.42 : 0.0) - br * 0.11;
       }`)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 posed = position; pose(posed, objectNormal);')
     .replace('#include <begin_vertex>', withNormal ? 'vec3 transformed = posed;' : 'vec3 transformed = position; { vec3 nn = vec3(0.0); pose(transformed, nn); }');
@@ -131,7 +135,7 @@ export class Pedestrians {
     const perVariant = Math.ceil(count / variants) + 1;
     for (let v = 0; v < variants; v++) {
       const geo = personGeo(rng, quality === 'low');
-      const anim = new THREE.InstancedBufferAttribute(new Float32Array(perVariant * 3), 3);
+      const anim = new THREE.InstancedBufferAttribute(new Float32Array(perVariant * 4), 4);
       anim.setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('aAnim', anim);
       const mesh = new THREE.InstancedMesh(geo, mat, perVariant);
@@ -151,66 +155,116 @@ export class Pedestrians {
       let i, j;
       do { i = Math.floor(rng() * N); j = Math.floor(rng() * N); } while ([0, 3].includes(districtOfCell(i, j)) && rng() < 0.75);
       const p = { v, b: blockRect(i, j), s: rng() * PER, dir: rng() < 0.5 ? 1 : -1, speed: 1.15 + rng() * 0.4, side: (rng() - 0.5) * 1.5,
-        out: 0, hold: 0, phase: rng() * 10, stand, pose: stand ? pick(rng, stands) : 0, face: rng() * Math.PI * 2, size: 0.96 + rng() * 0.08, near: 0 };
+        ox: 0, oz: 0, wary: 0, brace: 0, lean: 0, react: 0.75 + rng() * 0.45, phase: rng() * 10, stand, pose: stand ? pick(rng, stands) : 0, face: rng() * Math.PI * 2, size: 0.96 + rng() * 0.08, near: 0 };
       this.peds.push(p);
       // Put a friend or two next to each stander so they read as a group chatting.
       if (stand) {
         const friends = 1 + Math.floor(rng() * 2);
-        for (let f = 0; f < friends && k + 1 < count; f++) { k++; this.peds.push({ ...p, v: k % variants, s: p.s + (f + 1) * 0.85, phase: rng() * 10, pose: pick(rng, stands), size: 0.96 + rng() * 0.08, face: p.face + Math.PI * (0.7 + f * 0.6) }); }
+        for (let f = 0; f < friends && k + 1 < count; f++) { k++; this.peds.push({ ...p, v: k % variants, s: p.s + (f + 1) * 0.85, phase: rng() * 10, react: 0.75 + rng() * 0.45, pose: pick(rng, stands), size: 0.96 + rng() * 0.08, face: p.face + Math.PI * (0.7 + f * 0.6) }); }
       }
     }
-    this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.pos = new THREE.Vector3(); this.scale = new THREE.Vector3(1, 1, 1);
+    this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.tilt = new THREE.Quaternion(); this.axis = new THREE.Vector3(); this.pos = new THREE.Vector3(); this.scale = new THREE.Vector3(1, 1, 1);
     this.time = 0; this.reach = quality === 'low' ? 110 : 190; this.o = {};
   }
 
   // Position on the loop around the block, plus the inward direction toward the block.
   at(p, s, o) {
-    const b = p.b, w = BLOCK + 2 * OFF;
+    // The lap shrinks or grows with how far in they walk, so corners join up smoothly.
+    const b = p.b, w = BLOCK + 2 * OFF, inner = p.inner || 0;
     s = ((s % PER) + PER) % PER;
-    const x0 = b.x0 - OFF, z0 = b.z0 - OFF;
-    if (s < w) { o.x = x0 + s; o.z = z0; o.ix = 0; o.iz = 1; o.h = Math.PI / 2; }
-    else if (s < 2 * w) { o.x = x0 + w; o.z = z0 + (s - w); o.ix = -1; o.iz = 0; o.h = 0; }
-    else if (s < 3 * w) { o.x = x0 + w - (s - 2 * w); o.z = z0 + w; o.ix = 0; o.iz = -1; o.h = -Math.PI / 2; }
-    else { o.x = x0; o.z = z0 + w - (s - 3 * w); o.ix = 1; o.iz = 0; o.h = Math.PI; }
+    const side = Math.min(3, Math.floor(s / w)), lo = -OFF + inner, hi = BLOCK + OFF - inner, k = lo + ((s - side * w) / w) * (hi - lo);
+    if (side === 0) { o.x = b.x0 + k; o.z = b.z0 + lo; o.ix = 0; o.iz = 1; o.h = Math.PI / 2; }
+    else if (side === 1) { o.x = b.x0 + hi; o.z = b.z0 + k; o.ix = -1; o.iz = 0; o.h = 0; }
+    else if (side === 2) { o.x = b.x0 + BLOCK - k; o.z = b.z0 + hi; o.ix = 0; o.iz = -1; o.h = -Math.PI / 2; }
+    else { o.x = b.x0 + lo; o.z = b.z0 + BLOCK - k; o.ix = 1; o.iz = 0; o.h = Math.PI; }
     return o;
+  }
+
+  // Is the car about to reach this person? Returns how soon, or -1. Also notes which side of the car's path they are on.
+  threat(p, x, z, car) {
+    const dx = x - car.x, dz = z - car.z, go = car.speed < 0 ? -1 : 1, v = Math.abs(car.speed);
+    p.side1 = dx * car.fz - dz * car.fx; // meters to the car's side
+    const gap = (dx * car.fx + dz * car.fz) * go - car.half;
+    if (v < 1.2 || Math.abs(p.side1) > CLEAR || gap < -2 * car.half - 0.3) return -1;
+    const soon = Math.max(0, gap) / v;
+    return soon < p.react + (CLEAR - Math.abs(p.side1)) * 0.25 ? soon : -1; // farther to go means starting sooner
+  }
+
+  // Choose where to go: sideways out of the car's path, toward the nearer side that has room.
+  dodge(p, o, car, soon) {
+    const px = car.fz, pz = -car.fx; let dir = Math.abs(p.side1) < 0.12 ? (px * o.ix + pz * o.iz >= 0 ? 1 : -1) : Math.sign(p.side1);
+    const depth = (d, len) => (p.ox + px * d * len) * o.ix + (p.oz + pz * d * len) * o.iz + p.inner; // how far in from the sidewalk's center line
+    const room = (d, len) => { const k = depth(d, len); return k < 2.35 && k > -2.3; };
+    let len = CLEAR + 0.12 - Math.abs(p.side1);
+    if (!room(dir, len) && room(-dir, CLEAR + 0.12 + Math.abs(p.side1))) { dir = -dir; len = CLEAR + 0.12 + Math.abs(p.side1); }
+    len = Math.max(0.5, len);
+    const jump = soon < 0.5 && Math.abs(car.speed) > 5;
+    p.move = { x: px * dir, z: pz * dir, len, t: 0, dur: jump ? Math.max(0.26, Math.min(0.46, len / 4.6)) : len / 2.9, done: 0, jump, hop: jump ? 0.07 + Math.min(0.11, len * 0.05) : 0 };
+    p.wary = 1 + p.react;
   }
 
   // view: where the camera is, so only people close enough to see get drawn.
   update(dt, player, view = player) {
     this.time += dt;
     uTime.value = this.time;
-    const o = this.o, moving = Math.abs(player.speed) > 1.5;
-    const reach = 8 + Math.abs(player.speed) * 0.3; // faster car, earlier hop
+    const o = this.o;
     for (const { mesh } of this.meshes) mesh.count = 0;
     for (const p of this.peds) {
-      this.at(p, p.s, o);
       // Standers wait on the inner half of the sidewalk, near the shop fronts.
-      const inner = p.stand ? 1.3 : p.side * 0.8;
-      o.x += o.ix * inner; o.z += o.iz * inner;
-      const dx = o.x - player.x, dz = o.z - player.z, near = dx * dx + dz * dz;
-      // Only hop for a car that is actually coming over the curb or right alongside it.
-      if ((near < reach * reach && moving) || near < 25) p.hold = 1.2;
-      else p.hold -= dt;
-      const want = p.hold > 0 ? 1 : 0;
-      p.out += (want - p.out) * Math.min(1, dt * (want ? 9 : 2.5));
-      if (p.out < 0.02 && !want) p.out = 0;
-      const walking = !p.stand && want === 0 && p.out < 0.05;
-      if (walking) p.s += p.dir * p.speed * dt;
-      const vx = o.x - view.x, vz = o.z - view.z;
-      if (vx * vx + vz * vz > this.reach * this.reach) continue;
-      // Hop inward: from the sidewalk to just inside the block edge, out of the car's reach.
-      const hopDist = 2.8 - inner, lift = Math.sin(Math.min(1, p.out) * Math.PI) * 0.45;
-      this.pos.set(o.x + o.ix * hopDist * p.out, SIDEWALK_Y + (LOT_Y - SIDEWALK_Y) * p.out + lift, o.z + o.iz * hopDist * p.out);
-      const want2 = p.out > 0.3 ? Math.atan2(-dx, -dz) : p.stand ? p.face : o.h + (p.dir < 0 ? Math.PI : 0);
+      p.inner = p.stand ? 1.3 : p.side * 0.8;
+      this.at(p, p.s, o);
+      let x = o.x + p.ox, z = o.z + p.oz, lift = 0, run = 0, face = null;
+      const dx = x - player.x, dz = z - player.z, near = dx * dx + dz * dz, close = near < 3600;
+      if (close && !p.move) { const soon = this.threat(p, x, z, player); if (soon >= 0) this.dodge(p, o, player, soon); }
+      let brace = 0, lean = 0;
+      if (p.move) {
+        // Push off quickly, then ease into the landing.
+        const m = p.move; m.t = Math.min(1, m.t + dt / m.dur);
+        const e = m.jump ? 1 - (1 - m.t) ** 1.7 : m.t * m.t * (3 - 2 * m.t), step = (e - m.done) * m.len; m.done = e;
+        p.ox += m.x * step; p.oz += m.z * step; face = Math.atan2(m.x, m.z);
+        lift = m.hop * 4 * m.t * (1 - m.t); run = m.jump ? 0.5 : 1.15; brace = m.jump ? 0.55 + 0.45 * m.t : 0.15; lean = (m.jump ? 0.3 : 0.12) * Math.sin(Math.min(1, m.t * 1.15) * Math.PI);
+        p.lx = m.x; p.lz = m.z;
+        if (m.t >= 1) p.move = null;
+      } else if (p.wary > 0) { p.wary -= dt; if (near < 900) face = Math.atan2(-dx, -dz); } // get their balance back and watch the car go
+      else if (p.ox || p.oz) {
+        const d = Math.hypot(p.ox, p.oz), go = Math.min(d, 1.35 * dt);
+        const nx = x - (p.ox / d) * go * 8, nz = z - (p.oz / d) * go * 8;
+        // Walk back, unless the car is sitting in the way.
+        if (Math.hypot(nx - player.x, nz - player.z) > player.half + 1) { p.ox -= (p.ox / d) * go; p.oz -= (p.oz / d) * go; if (d > 0.25) face = Math.atan2(-p.ox, -p.oz); run = 1; if (d - go < 0.01) p.ox = p.oz = 0; }
+      }
+      // Whatever happens, nobody ever ends up inside the car: they get edged around it.
+      let blocked = false;
+      if (close) {
+        x = o.x + p.ox; z = o.z + p.oz;
+        const ex = x - player.x, ez = z - player.z, a = ex * player.fx + ez * player.fz, l = ex * player.fz - ez * player.fx, over = 1.28 - Math.abs(l);
+        if (over > 0 && Math.abs(a) < player.half + 0.3) {
+          const push = Math.min(over, (2.2 + Math.abs(player.speed) * 1.2) * dt) * (l < 0 ? -1 : 1);
+          p.ox += player.fz * push; p.oz -= player.fx * push; blocked = true; run = Math.max(run, 0.8); p.wary = Math.max(p.wary, 0.4);
+        }
+      }
+      const walking = !p.stand && !p.move && !blocked && p.wary <= 0 && Math.abs(p.ox) + Math.abs(p.oz) < 0.35;
+      if (walking) { p.s += p.dir * p.speed * dt; run = 1; face = null; }
+      x = o.x + p.ox; z = o.z + p.oz;
+      const vx = x - view.x, vz = z - view.z;
+      const want = face !== null ? face : p.stand ? p.face : o.h + (p.dir < 0 ? Math.PI : 0);
       // Turn toward the new heading instead of snapping to it.
-      if (p.yaw === undefined) p.yaw = want2;
-      p.yaw += Math.atan2(Math.sin(want2 - p.yaw), Math.cos(want2 - p.yaw)) * Math.min(1, dt * 7);
-      p.walk = (p.walk || 0) + ((walking ? 1 : 0) - (p.walk || 0)) * Math.min(1, dt * 6);
+      if (p.yaw === undefined) p.yaw = want;
+      p.yaw += Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)) * Math.min(1, dt * (p.move ? 11 : 6));
+      p.walk = (p.walk || 0) + (run - (p.walk || 0)) * Math.min(1, dt * (p.move ? 14 : 6));
+      p.brace += (brace - p.brace) * Math.min(1, dt * (brace > p.brace ? 16 : 5));
+      p.lean += (lean - p.lean) * Math.min(1, dt * 14);
+      if (p.move) p.phase += dt * 7; // quicker steps
+      if (vx * vx + vz * vz > this.reach * this.reach) continue;
+      // How far in from the curb decides the ground height: street, sidewalk or lot.
+      const deep = p.inner + p.ox * o.ix + p.oz * o.iz, floor = deep > 2.2 ? LOT_Y : deep < -1.8 ? 0 : SIDEWALK_Y;
+      p.y = p.y === undefined ? floor : p.y + (floor - p.y) * Math.min(1, dt * 12);
+      this.pos.set(x, p.y + lift, z);
       this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, p.yaw);
+      if (p.lean > 0.004) this.q.premultiply(this.tilt.setFromAxisAngle(this.axis.set(p.lz, 0, -p.lx), p.lean)); // lean into the move
       this.m4.compose(this.pos, this.q, this.scale.setScalar(p.size));
       const { mesh, anim } = this.meshes[p.v], slot = mesh.count++;
       mesh.setMatrixAt(slot, this.m4);
-      anim.setXYZ(slot, p.phase, p.walk, p.out > 0.2 ? 0 : p.pose);
+      anim.setXYZW(slot, p.phase, p.walk, p.move || blocked || p.walk > 0.3 || p.brace > 0.1 ? 0 : p.pose, p.brace);
     }
     for (const { mesh, anim } of this.meshes) { mesh.instanceMatrix.needsUpdate = true; anim.needsUpdate = true; }
   }

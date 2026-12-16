@@ -6,6 +6,22 @@ import { DAY_LENGTH } from './config.js';
 import { clamp, smooth, mulberry32 } from './util.js';
 import { skyNoise } from './textures.js';
 
+// Wider, smoother shadow edges: the average of a 4 by 4 pixel box that slides smoothly,
+// so an edge can creep along with the sun without stair-steps crawling over it.
+{
+  const s = THREE.ShaderChunk.shadowmap_pars_fragment, a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )');
+  if (a > 0 && b > a) {
+    THREE.ShaderChunk.shadowmap_pars_fragment = `${s.slice(0, a)}#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+      vec2 sp = shadowCoord.xy * shadowMapSize, sf = fract(sp), s0 = floor(sp) - 1.5; shadow = 0.0;
+      for (int j = 0; j < 5; j++) for (int i = 0; i < 5; i++) {
+        float wx = i == 0 ? 1.0 - sf.x : i == 4 ? sf.x : 1.0, wy = j == 0 ? 1.0 - sf.y : j == 4 ? sf.y : 1.0;
+        shadow += wx * wy * texture2DCompare(shadowMap, (s0 + vec2(float(i), float(j))) / shadowMapSize, shadowCoord.z);
+      }
+      shadow /= 16.0;
+    ${s.slice(b)}`;
+  }
+}
+
 // Looks keyed by sun elevation. Dusk and twilight follow the purple reference.
 const STOPS = [
   { el: -1.0, top: '#070a24', mid: '#121845', hor: '#33306e', sun: '#9fb0ff', sunI: 0.5, sky: '#4a55a0', gnd: '#2a2444', hemiI: 0.75, fog: '#1c1f4a', night: 1, bloom: 0.42, thr: 1.0, tint: '#e4e0ff', sat: 1.12, exp: 1.05, lift: '#05040e', cloud: '#2b2c5c', cover: 0.35 },
@@ -40,14 +56,17 @@ function makeSkyMaterial() {
           c = mix(c, uTop, smoothstep(0.38, 0.95, t));
         } else c = mix(uHor, uHor * 0.7, smoothstep(0.0, 0.2, -h));
         c += uSunColor * uSunVis * (pow(s, 18.0) * 0.28 + pow(s, 3.5) * 0.1);
+        float veil = 0.0;
         if (h > 0.015) {
           vec2 p = d.xz / (h + 0.16) * 0.085 + vec2(uTime * 0.0006, uTime * 0.0003);
           float n = puff(p), cut = 0.7 - uCover * 0.42, a = smoothstep(cut, cut + 0.2, n) * smoothstep(0.015, 0.16, h);
           float lit = clamp((n - puff(p + normalize(uSunDir.xz + 0.001) * 0.011)) * 5.0 + 0.62, 0.0, 1.0);
           vec3 cl = mix(mix(uMid, uCloud, 0.35), uCloud, lit) * mix(0.86, 1.12, lit) + uSunColor * pow(s, 8.0) * 0.35 * uSunVis;
-          c = mix(c, cl, a * 0.88);
-          c += uSunColor * uSunVis * smoothstep(0.99972, 0.99985, s) * 26.0 * (1.0 - a);
+          c = mix(c, cl, a * 0.88); veil = a;
         }
+        // The sun itself. It is drawn a little below the horizon too, so the water line is what
+        // cuts it off as it rises and sets. Low sun is deeper and more orange.
+        if (h > -0.03) c += mix(uSunColor * vec3(1.0, 0.62, 0.4) * 7.0, uSunColor * 26.0, smoothstep(0.02, 0.3, uSunDir.y)) * smoothstep(0.99972, 0.99985, s) * (1.0 - veil);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -71,7 +90,7 @@ export class DayNight {
     this.mapSize = low ? 1024 : 4096;
     this.sun.shadow.mapSize.set(this.mapSize, this.mapSize);
     this.sun.shadow.bias = -0.00025;
-    this.sun.shadow.normalBias = low ? 0.35 : 0.06;
+    this.sun.shadow.normalBias = low ? 0.35 : 0.09;
     this.sun.shadow.radius = 1.6;
     scene.add(this.sun, this.sun.target);
     // Sky dome that follows the camera.
@@ -96,6 +115,8 @@ export class DayNight {
       if (k % 6 === 0) continue; // gaps where streets run out to the horizon
       b.position.set(Math.cos(a) * 34, h / 2 - 1.6, Math.sin(a) * 34); b.lookAt(0, b.position.y, 0); this.envScene.add(b);
     }
+    // The ocean reflects open sky only, with no buildings in it.
+    this.seaScene = new THREE.Scene(); this.seaScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), this.skyMat));
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.envTimer = 0;
     this.envEl = 99;
@@ -112,12 +133,9 @@ export class DayNight {
     this.stars.frustumCulled = false;
     this.stars.onBeforeRender = (r, s, cam) => this.stars.position.copy(cam.position);
     scene.add(this.stars);
-    // A few real lights that jump to whichever street lamps are nearest.
-    this.lamps = []; this.lampTimer = 0;
-    if (!low) for (let k = 0; k < 8; k++) { const l = new THREE.SpotLight(0xffc98a, 0, 26, 1.15, 0.9, 1.1); l.position.set(0, 8, 0); scene.add(l, l.target); this.lamps.push(l); }
     this.night = 0; this.clock = 0;
     this.sunDir = new THREE.Vector3();
-    this.gray = new THREE.Color(); this.right = new THREE.Vector3(); this.up = new THREE.Vector3(); this.focus = new THREE.Vector3();
+    this.gray = new THREE.Color(); this.right = new THREE.Vector3(); this.up = new THREE.Vector3(); this.focus = new THREE.Vector3(); this.anchor = new THREE.Vector3(); this.gap = new THREE.Vector3();
   }
 
   // Long day (t 0 to 0.66), shorter night.
@@ -146,34 +164,37 @@ export class DayNight {
     const L = this.sample(el);
     this.night = L.night;
     // Sun travels east to west; below the horizon a cool moon takes over the shadows.
-    const az = (Math.round((this.t / 0.66) * 900) / 900) * Math.PI; // tiny steps keep shadow edges from crawling
-    if (el > -0.02) this.sunDir.set(Math.cos(az) * 0.85, Math.max(0.07, Math.sin(Math.min(az, Math.PI))), 0.45).normalize();
+    // The light that casts shadows never drops quite as low as the sun you see, because a sun right
+    // on the horizon would throw shadows hundreds of meters long that race across the streets.
+    const az = this.t > 0.83 ? 0 : Math.min(1, this.t / 0.66) * Math.PI, up = Math.max(0, el);
+    if (el > -0.02) this.sunDir.set(Math.cos(az) * 0.85, Math.sqrt(up * up + 0.0225 * (1 - smooth(0, 0.5, up))), 0.45).normalize();
     else this.sunDir.set(-0.4, 0.75, -0.5).normalize();
     const u = this.skyMat.uniforms;
     u.uTop.value.copy(L.top); u.uMid.value.copy(L.mid); u.uHor.value.copy(L.hor); u.uCloud.value.copy(L.cloud); u.uCover.value = L.cover; u.uTime.value = this.clock;
     u.uSunColor.value.copy(L.sun);
     u.uSunDir.value.set(Math.cos((this.t / 0.66) * Math.PI) * 0.85, el, 0.45).normalize();
     u.uSunVis.value = clamp((el + 0.05) * 8, 0, 1);
-    // Center the shadow map ahead of the car, and snap it to whole shadow pixels so it never shimmers.
+    // Center the shadow map ahead of the car, moving it only by whole shadow pixels, measured from where
+    // it was last frame. The pixels near the car then stay put while the sun turns, so nothing shimmers.
     const ahead = player ? this.range * 0.5 : 0; this.focus.set(fx + (player ? player.fx * ahead : 0), 0, fz + (player ? player.fz * ahead : 0));
     this.right.set(0, 1, 0).cross(this.sunDir).normalize(); this.up.crossVectors(this.sunDir, this.right);
-    const texel = (2 * this.range) / this.mapSize, a = this.focus.dot(this.right), b = this.focus.dot(this.up);
-    this.focus.addScaledVector(this.right, Math.round(a / texel) * texel - a).addScaledVector(this.up, Math.round(b / texel) * texel - b);
+    const texel = (2 * this.range) / this.mapSize, A = this.anchor, gap = this.gap.subVectors(this.focus, A), a = gap.dot(this.right), b = gap.dot(this.up);
+    A.addScaledVector(this.right, Math.round(a / texel) * texel).addScaledVector(this.up, Math.round(b / texel) * texel);
+    A.addScaledVector(this.sunDir, -A.y / this.sunDir.y); this.focus.copy(A); // back to street level along the light, which changes nothing in the map
     this.sun.position.copy(this.focus).addScaledVector(this.sunDir, 240);
     this.sun.target.position.copy(this.focus);
     this.sun.color.copy(L.sun);
     // Fade to nothing right at the hand-over, so nobody sees the light change direction.
-    this.sun.intensity = L.sunI * smooth(0.0, 0.07, Math.abs(el + 0.02));
+    const handOver = smooth(0.0, 0.07, Math.abs(el + 0.02)); this.sun.intensity = L.sunI * handOver;
     this.hemi.color.copy(L.sky);
     this.hemi.groundColor.copy(L.gnd);
     this.hemi.intensity = L.hemiI;
     this.scene.fog.color.copy(L.fog);
     this.renderer.toneMappingExposure = L.exp;
     this.starMat.opacity = clamp((L.night - 0.5) * 2, 0, 1) * 0.9;
-    this.city.setLighting({ night: L.night, sunDir: this.sunDir });
+    this.city.setLighting({ night: L.night, sunDir: this.sunDir, sunOn: handOver });
     if (player) player.setNight(L.night);
     if (this.post) this.post.setLook({ bloom: L.bloom, threshold: L.thr, tint: L.tint, sat: L.sat, lift: L.lift });
-    this.lightLamps(dt, fx + (player ? player.fx * 12 : 0), fz + (player ? player.fz * 12 : 0), player);
     // Refresh reflections when the sky has changed enough.
     this.envTimer -= dt;
     // Around sunrise and sunset the sky changes fast, so it refreshes in much smaller steps.
@@ -186,35 +207,12 @@ export class DayNight {
       // Reflected skylight is softer and grayer than the sky itself, as it is on a real street.
       const keep = ['uTop', 'uMid', 'uHor'].map((k) => [u[k].value, u[k].value.clone()]), gray = L.night > 0.3 ? 0.15 : 0.5;
       keep.forEach(([v]) => { const l = v.r * 0.3 + v.g * 0.6 + v.b * 0.1; v.lerp(this.gray.setRGB(l * 1.25, l * 1.22, l * 1.15), gray).multiplyScalar(1.15); });
-      const old = this.envRT;
+      const old = this.envRT, oldSea = this.seaRT;
       this.envRT = this.pmrem.fromScene(this.envScene, 0.004);
       this.scene.environment = this.envRT.texture;
       keep.forEach(([v, was]) => v.copy(was));
-      if (old) old.dispose();
-    }
-  }
-
-  // Each light stays on its lamp until it has faded all the way out, and only then
-  // moves to another one and fades in. Jumping while lit is what reads as a flash.
-  lightLamps(dt, x, z) {
-    if (!this.lamps.length) return;
-    this.lampTimer -= dt;
-    if (this.lampTimer <= 0 && this.night > 0.02) {
-      this.lampTimer = 0.25;
-      const near = this.city.lampSpots.map((l) => [Math.hypot(l.x - x, l.z - z), l]).filter((q) => q[0] < 60).sort((q, r) => q[0] - r[0]).map((q) => q[1]);
-      const pick = near.slice(0, this.lamps.length), keep = new Set(near.slice(0, this.lamps.length + 4));
-      for (const l of this.lamps) l.want = !!l.spot && keep.has(l.spot);
-      const todo = pick.filter((sp) => !this.lamps.some((l) => l.spot === sp));
-      for (const l of this.lamps) {
-        if (l.want || l.fade > 0 || !todo.length) continue;
-        const sp = todo.shift();
-        l.spot = sp; l.want = true;
-        l.position.set(sp.x + Math.sin(sp.rot) * 2.15, sp.y + 7.8, sp.z + Math.cos(sp.rot) * 2.15); l.target.position.set(l.position.x, 0, l.position.z);
-      }
-    }
-    for (const l of this.lamps) {
-      l.fade = clamp((l.fade || 0) + (l.want ? dt : -dt) * 0.8, 0, 1);
-      l.intensity = this.night * l.fade * l.fade * (3 - 2 * l.fade) * 11;
+      this.seaRT = this.pmrem.fromScene(this.seaScene, 0.004); this.city.setSea(this.seaRT.texture);
+      if (old) old.dispose(); if (oldSea) oldSea.dispose();
     }
   }
 }

@@ -21,9 +21,9 @@ export class PlayerCar {
     this.lat = 0; // sideways slide, positive to the left
     this.steer = 0; this.yawRate = 0; this.throttle = 0;
     this.roll = 0; this.pitch = 0; this.yf = 0; this.yr = 0;
-    this.spot = new THREE.SpotLight(0xfff1dc, 0, 90, 0.5, 0.7, 1);
+    this.spot = new THREE.SpotLight(0xfff1dc, 0, 70, 0.36, 1, 1); // aimed down the road, so it does not sweep across the buildings
     this.spot.position.set(0, 0.85, 2.2);
-    this.spot.target.position.set(0, -0.6, 22);
+    this.spot.target.position.set(0, -1.6, 22);
     this.group.add(this.spot, this.spot.target);
   }
 
@@ -150,7 +150,7 @@ export class PlayerCar {
   // Headlights and tail lights: brighter at night, tail lights flare when braking.
   setNight(n) {
     this.night = n;
-    this.spot.intensity = n * 110;
+    this.spot.intensity = n * 95;
   }
 
   sync() {

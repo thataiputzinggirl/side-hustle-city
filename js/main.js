@@ -13,6 +13,7 @@ import { Sound } from './sound.js';
 import { Hud } from './hud.js';
 import { DayNight } from './daynight.js';
 import { createPost } from './post.js';
+import { applyLampLight } from './lamplight.js';
 import { setAnisotropy, setTextureQuality } from './textures.js';
 import { setCarNight } from './carmodel.js';
 import { loadSave, writeSave, clearSave, hasSave, defaultSave } from './save.js';
@@ -56,6 +57,7 @@ game.hud = new Hud(game);
 game.jobs = new Jobs(game);
 game.police = new Police(game);
 game.shop = new Shop(game);
+if (quality === 'high') applyLampLight(scene, game.city.lampSpots);
 
 game.toast = (text, kind) => game.hud.toast(text, kind);
 game.persist = () => {
@@ -334,7 +336,7 @@ function loop() {
     g.police.update(dt);
     g.shop.update();
     g.sky.update(dt, p.x, p.z, p);
-    followCamera(dt);
+    followCamera(dt); g.city.setPace(clamp((Math.abs(p.speed) - 3) / 9, 0, 1));
     car = carOnScreen(); blur = clamp((Math.abs(p.speed) - 6) / 22, 0, 1) * 1.1;
     g.hud.frame(dt);
     Sound.engine(clamp(Math.abs(p.speed) / 44, 0, 1), p.throttle, true);

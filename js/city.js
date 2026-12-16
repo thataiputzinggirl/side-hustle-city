@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DISTRICTS } from './config.js';
 import { mulberry32, pick, paint, merge, box, cyl, makeLabel } from './util.js';
 import { buildCarMesh } from './carmodel.js';
+import { uLampNight } from './lamplight.js';
 import { asphalt, roadWear, concrete, pavers, grass, sand, waterNormal, billboards } from './textures.js';
 import { generateBlocks, buildBuildings } from './buildings.js';
 import { buildNature } from './nature.js';
@@ -250,7 +251,7 @@ export function buildCity(scene, quality = 'high') {
   const rng = mulberry32(20261214);
   const root = new THREE.Group();
   scene.add(root);
-  const uniforms = { uNight: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) } };
+  const uniforms = { uNight: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunOn: { value: 1 }, uPace: { value: 0 } };
   const vmat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
   const L = HALF + 26;
 
@@ -446,8 +447,11 @@ export function buildCity(scene, quality = 'high') {
   return {
     root, barriers, signals, lampSpots: gen.props.lamps, buildings: gen.b,
     setUnlocked(unlocked) { for (const d of [1, 2, 3]) barriers[d].visible = !unlocked[d]; },
-    setLighting({ night, sunDir }) {
-      uniforms.uNight.value = night; uniforms.onNight(night); uniforms.uSun.value.copy(sunDir);
+    // How fast the player is going, 0 to 1. Shelves behind shop windows soften at speed instead of strobing.
+    setPace(v) { uniforms.uPace.value = v; },
+    setSea(tex) { water.material.envMap = tex; },
+    setLighting({ night, sunDir, sunOn }) {
+      uniforms.uNight.value = night; uniforms.uSunOn.value = sunOn; uLampNight.value = night; uniforms.onNight(night); uniforms.uSun.value.copy(sunDir);
       lamps.headMat.color.copy(lampOff).lerp(lampOn, night).multiplyScalar(1 + night * 3);
       lamps.poolMat.opacity = night * lamps.poolPower;
     },

@@ -117,20 +117,20 @@ export function generateBlocks(rng) {
 function facadeMaterial(uniforms) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.0 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uSun = uniforms.uSun; sh.uniforms.uGrunge = { value: grunge() };
+    sh.uniforms.uNight = uniforms.uNight; sh.uniforms.uSun = uniforms.uSun; sh.uniforms.uSunOn = uniforms.uSunOn; sh.uniforms.uPace = uniforms.uPace; sh.uniforms.uGrunge = { value: grunge() };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 aSize; attribute vec4 aStyle;
-        varying vec3 vL; varying vec3 vN; varying vec3 vS; varying vec4 vSt; varying vec3 vWP;`)
+        varying vec3 vL; flat varying vec3 vN; flat varying vec3 vS; flat varying vec4 vSt; varying vec3 vWP;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vL = vec3((position.x + 0.5) * aSize.x, position.y * aSize.y, (position.z + 0.5) * aSize.z);
         vN = normal; vS = aSize; vSt = aStyle;
         vWP = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vL; varying vec3 vN; varying vec3 vS; varying vec4 vSt; varying vec3 vWP;
-        uniform float uNight; uniform vec3 uSun; uniform sampler2D uGrunge;
-        float fGlass, fRough, fHgt, fMetal; vec3 fEmit; vec2 fTilt;
+        varying vec3 vL; flat varying vec3 vN; flat varying vec3 vS; flat varying vec4 vSt; varying vec3 vWP; // flat: the window dice must roll the same on every pixel and every frame
+        uniform float uNight, uSunOn, uPace; uniform vec3 uSun; uniform sampler2D uGrunge;
+        float fGlass, fRough, fHgt, fMetal, fNear; vec3 fEmit; vec2 fTilt;
         float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float inBox(vec2 p, vec2 a, vec2 b) { vec2 s = step(a, p) * step(p, b); return s.x * s.y; }
         // Trace into a room behind the glass and return what the eye lands on.
@@ -140,9 +140,9 @@ function facadeMaterial(uniforms) {
           vec3 h = vec3(p + dir * t, t); float r = h21(vec2(seed, 3.1)), fall = 1.0 - 0.55 * h.z / depth; vec3 c;
           vec3 wallC = mix(vec3(0.62, 0.55, 0.46), mix(vec3(0.5, 0.56, 0.6), vec3(0.66, 0.62, 0.55), r), step(0.4, r));
           if (t == tb) { c = wallC;
-            if (shopLike > 0.5) { vec2 g = vec2(h.x * 2.6, h.y * 2.4), id = floor(g), f = fract(g); float k = h21(id + seed); c = mix(vec3(0.2, 0.14, 0.1), mix(vec3(0.75, 0.35, 0.2), mix(vec3(0.25, 0.45, 0.55), vec3(0.85, 0.75, 0.5), step(0.6, k)), step(0.3, k)), step(0.12, f.x) * step(0.18, f.y) * step(f.y, 0.3 + 0.6 * k)); }
+            if (shopLike > 0.5) { vec2 g = vec2(h.x * 2.6, h.y * 2.4), id = floor(g), f = fract(g); float k = h21(id + seed); c = mix(vec3(0.34, 0.27, 0.2), mix(vec3(0.2, 0.14, 0.1), mix(vec3(0.75, 0.35, 0.2), mix(vec3(0.25, 0.45, 0.55), vec3(0.85, 0.75, 0.5), step(0.6, k)), step(0.3, k)), step(0.12, f.x) * step(0.18, f.y) * step(f.y, 0.3 + 0.6 * k)), fNear); }
             else c *= 1.0 - 0.5 * inBox(h.xy / size, vec2(0.3 + 0.2 * r, 0.36), vec2(0.62 + 0.2 * r, 0.7)); }
-          else if (t == t2.y) c = d.y > 0.0 ? vec3(0.8) + 1.4 * inBox(fract(h.xz * vec2(0.5, 0.45)), vec2(0.3, 0.2), vec2(0.7, 0.42)) : vec3(0.3, 0.22, 0.16) * (0.8 + 0.3 * step(0.5, fract(h.x * 1.5)));
+          else if (t == t2.y) c = d.y > 0.0 ? vec3(0.8) + mix(0.12, 1.4 * inBox(fract(h.xz * vec2(0.5, 0.45)), vec2(0.3, 0.2), vec2(0.7, 0.42)), fNear) : vec3(0.3, 0.22, 0.16) * (0.8 + 0.3 * step(0.5, fract(h.x * 1.5)));
           else c = wallC * 0.75;
           return c * fall;
         }`)
@@ -163,7 +163,7 @@ function facadeMaterial(uniforms) {
             vec3 D = normalize(vWP - cameraPosition); float dn = max(0.06, -dot(D, vN));
             vec2 ray = vec2(dot(D, T), D.y) / dn;
             float sn = dot(uSun, vN); vec2 sunRay = vec2(dot(uSun, T), uSun.y) / max(sn, 0.12);
-            float px = length(fwidth(vec2(u, y)));
+            float px = length(fwidth(vec2(u, y))); fNear = smoothstep(0.2, 0.05, px) * (1.0 - 0.9 * uPace); // fine detail fades out at speed, and before it gets too small to draw steadily
             // Wall surface: weathered plaster, concrete panels, brick or siding.
             vec2 gu = vec2(u + fs * 7.3, y);
             vec3 g1 = texture2D(uGrunge, gu * vec2(0.045, 0.045)).rgb, g2 = texture2D(uGrunge, gu * 0.31).rgb;
@@ -215,7 +215,7 @@ function facadeMaterial(uniforms) {
                 float bx = abs(fract((q.x - a.x) / w * bars + 0.5) - 0.5) * w / bars; if (bars > 1.5) m = max(m, 1.0 - smoothstep(0.03 - aa, 0.03 + aa, bx));
                 if (rail > 0.1) m = max(m, 1.0 - smoothstep(0.03 - aa, 0.03 + aa, abs(q.y - rail)));
                 float lit = isShop ? step(0.15, lr) : step(style > 1.5 && style < 2.5 ? 0.5 : 0.58, lr);
-                vec2 sh = q + sunRay * depth; float sunOn = sn > 0.0 ? inBox(sh, a, b) : 0.0;
+                vec2 sh = q + sunRay * depth; float sunOn = sn > 0.0 ? inBox(sh, a, b) * uSunOn : 0.0;
                 float shopLike = isShop ? 1.0 : 0.0;
                 vec3 inside = room(isShop ? vec2(uu + ray.x * depth, q.y) : q, ray, vec2(isShop ? n * cw : cw, fh), isShop ? 4.5 : 4.2, (isShop ? 0.4 : rnd) * 31.0 + fs, shopLike);
                 // Curtains and blinds, pulled different amounts in every window.
@@ -231,7 +231,11 @@ function facadeMaterial(uniforms) {
                 fRough = mix(0.5, 0.035, fGlass);
                 fTilt = (vec2(rnd, lr) - 0.5) * 0.022 * fGlass;
               }
-            } else if (ok && !isShop && style < 4.5) { // sills and trims catch the light
+            }
+            // Far away, or seen nearly edge-on, whole windows get smaller than a pixel. Blend them into the
+            // wall's average glow, or each one would blink on and off as the car moves.
+            if (ok) { vec2 sz = b - a; fEmit = mix(fEmit, vec3(1.0, 0.8, 0.54) * (sz.x * sz.y / (cw * fh)) * (isShop ? 0.3 : 0.13) * uNight, smoothstep(0.3, 1.1, px)); }
+            if (ok && !isShop && style < 4.5 && inBox(p, a, b) < 0.5) { // sills and trims catch the light
               vec2 ta = a - vec2(0.12), tb = b + vec2(0.12); float tr = inBox(p, ta, tb);
               if (style < 0.5 || style > 2.5) { diffuseColor.rgb = mix(diffuseColor.rgb, brick ? vec3(0.6, 0.55, 0.47) : vec3(0.8, 0.78, 0.73) * (0.8 + 0.2 * g1.r), tr * (brick ? step(p.y, a.y) + step(b.y, p.y) : 1.0)); fHgt += tr * 0.02; }
             }
